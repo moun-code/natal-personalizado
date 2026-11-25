@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Allow: /chamada
+Allow: /pedido
+Allow: /privacidade
+Allow: /termos
+Allow: /exclusao-de-dados
+Disallow: /admin
+Disallow: /api/
+Disallow: /pagamento
+Disallow: /obrigado
+Disallow: /revisar
+Disallow: /criando
+Disallow: /video
+Disallow: /ligacao
+
+Sitemap: /sitemap.xml

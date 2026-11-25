@@ -1,0 +1,17 @@
+{
+  "name": "Papai Noel Mágico",
+  "short_name": "Papai Noel",
+  "description": "Vídeo personalizado e carta oficial do Papai Noel direto do Polo Norte.",
+  "lang": "pt-BR",
+  "start_url": "/chamada",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}

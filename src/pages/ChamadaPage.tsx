@@ -1,0 +1,2209 @@
+import React, { useEffect, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Check, LoaderCircle, ShieldCheck, Volume2, VolumeX } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import {
+  ChamadaCaptionLine,
+  formatCurrencyBRL,
+  getSiteConfig,
+  saveSiteConfig,
+} from "@/config/siteConfig";
+import { NorthPoleWaxSeal } from "@/components/ScrollLetter";
+import { SampleVideoPlayer } from "@/components/SampleVideoPlayer";
+import { ChamadaTestimonials } from "@/components/ChamadaTestimonials";
+import { useMotionProfile } from "@/components/Snowfall";
+import {
+  generateSantaLetter,
+  getGreetingPrefix,
+  stripDuplicateGreeting,
+} from "@/lib/letterGenerator";
+import {
+  computeOrderTotal,
+  createOrder,
+  formatPhoneMask,
+  getOrderOrDefault,
+  OrderRecord,
+} from "@/lib/orderStore";
+import { buildCaktoCheckoutUrl, syncOrderToCloud } from "@/lib/orderSync";
+import { trackChamadaStep, trackInitiateCheckout, trackLead, trackViewContent } from "@/lib/tracking";
+
+type StepId =
+  | "c01"
+  | "c01b"
+  | "name"
+  | "age"
+  | "belief"
+  | "gift"
+  | "praise"
+  | "note"
+  | "contact"
+  | "writing"
+  | "seal"
+  | "sleigh"
+  | "envelope"
+  | "letter";
+
+const AGE_OPTIONS = ["2", "3", "4", "5", "6", "7", "8", "9", "10+"];
+const GIFT_CHIPS = ["Boneca", "Bicicleta", "Videogame", "Carrinho", "Lego", "Pelúcia", "Outro"];
+const PRAISE_CHIPS = [
+  "Aprendeu a ler",
+  "Foi muito obediente",
+  "Ajudou em casa",
+  "Foi corajosa",
+  "Cuidou do irmão",
+];
+
+const FALLBACK_CAPTIONS: Record<string, { text: string }> = {
+  C01: {
+    text: "Ho, ho, ho! Olha só quem veio me visitar! Que bom ter você aqui... Me conta uma coisa: você está preparando uma surpresa para alguém especial?",
+  },
+  C01B: {
+    text: "Ho, ho, ho! Então vamos fazer assim: você me conta um pouquinho sobre essa criança... e eu gravo um vídeo chamando ela pelo nome, com uma mensagem cheia de carinho. Já imaginou a carinha dela?",
+  },
+  C02: {
+    text: "Então vamos começar! Qual é o nome dessa criança tão especial?",
+  },
+  C03: {
+    text: "Que nome lindo! E quantos aninhos ela tem?",
+  },
+  C04: {
+    text: "E me conta um segredo... essa criança ainda acredita na magia do Natal?",
+  },
+  C04B: {
+    text: "Ho, ho... então chegou a hora certa! Uma mensagem minha vai fazer essa magia voltar a brilhar.",
+  },
+  C05: {
+    text: "Agora a parte mais importante... o que essa criança pediu de presente este ano?",
+  },
+  C06: {
+    text: "E o que ela fez de bonito este ano? Pode me contar, eu adoro saber dessas coisas!",
+  },
+  C07: {
+    text: "Quer que eu diga alguma coisa especial? Um recadinho seu, que eu entrego com todo carinho.",
+  },
+  C10: {
+    text: "Pronto! Já sei tudo o que preciso... Então deixa eu escrever essa carta agora mesmo!",
+  },
+  C14: {
+    text: "Gostou da carta? Agora falta a parte mais mágica: eu gravar o vídeo, chamando ela pelo nome e lendo essa carta, olhando nos olhos dela. Isso sim é magia de Natal!",
+  },
+};
+
+function findActiveLine(lines: ChamadaCaptionLine[], t: number): ChamadaCaptionLine | null {
+  return lines.find((l) => t >= l.a - 0.05 && t < l.b) ?? null;
+}
+
+function isWordActive(word: [number, number, string], t: number): boolean {
+  return t >= word[0] - 0.03 && t < word[1] + 0.08;
+}
+
+function getRevealTime(lines?: ChamadaCaptionLine[], leadSec = 1.8): number | null {
+  const last = lines?.[lines.length - 1];
+  return last ? Math.max(0, last.b - leadSec) : null;
+}
+
+function pickProportionalChunk(chunks: string[], progress: number): string {
+  const totalLen = chunks.reduce((acc, c) => acc + c.length, 0);
+  let acc = 0;
+  for (const c of chunks) {
+    acc += c.length;
+    if (progress * totalLen < acc) return c;
+  }
+  return chunks[chunks.length - 1] ?? "";
+}
+
+function unlockVideos(els: Array<HTMLVideoElement | null | undefined>) {
+  for (const v of els) {
+    if (!v || v.ended || !v.paused) continue;
+    v.muted = true;
+    v.dataset.unlock = "1";
+    try {
+      const p = v.play();
+      v.pause();
+      p?.catch(() => {});
+    } catch {
+      v.pause();
+    }
+    setTimeout(() => {
+      delete v.dataset.unlock;
+    }, 500);
+  }
+}
+
+interface NetConnectionInfo {
+  saveData?: boolean;
+  effectiveType?: string;
+  downlink?: number;
+}
+
+function detectSlowNetwork(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const conn = (navigator as Navigator & { connection?: NetConnectionInfo }).connection;
+  if (!conn) return false;
+  if (conn.saveData) return true;
+  if (conn.effectiveType && ["slow-2g", "2g", "3g"].includes(conn.effectiveType)) return true;
+  if (typeof conn.downlink === "number" && conn.downlink > 0 && conn.downlink < 2.2) return true;
+  return false;
+}
+
+function getBufferedLeadSeconds(v: HTMLVideoElement | null): number {
+  if (!v || !v.buffered || v.buffered.length === 0) return 0;
+  const t = v.currentTime || 0;
+  for (let i = 0; i < v.buffered.length; i++) {
+    const start = v.buffered.start(i);
+    const end = v.buffered.end(i);
+    if (t >= start - 0.25 && t <= end + 0.25) {
+      return Math.max(0, end - t);
+    }
+  }
+  return 0;
+}
+
+function waitForReady(v: HTMLVideoElement, timeoutMs = 3500): Promise<void> {
+  try {
+    v.currentTime = 0;
+  } catch {}
+  if (v.readyState >= 3) return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: number;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      v.removeEventListener("canplay", done);
+      v.removeEventListener("canplaythrough", done);
+      v.removeEventListener("error", done);
+      resolve();
+    };
+    timer = window.setTimeout(done, timeoutMs);
+    v.addEventListener("canplay", done, { once: true });
+    v.addEventListener("canplaythrough", done, { once: true });
+    v.addEventListener("error", done, { once: true });
+  });
+}
+
+function vibrate(ms: number) {
+  try {
+    navigator.vibrate?.(ms);
+  } catch {}
+}
+
+function EnvelopeScene({
+  name,
+  image,
+  onOpen,
+}: {
+  name: string;
+  image?: string;
+  onOpen: () => void;
+}) {
+  const motion = useMotionProfile();
+  const [opening, setOpening] = useState(false);
+  const [showHint, setShowHint] = useState(false);
+  const [imgErr, setImgErr] = useState(false);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const openedRef = useRef(false);
+
+  useEffect(() => {
+    const t1 = setTimeout(() => setShowHint(true), 4000);
+    const t2 = setTimeout(() => vibrate(30), motion.reduced ? 0 : 1400);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [motion.reduced]);
+
+  useEffect(() => {
+    if (!motion.ready || motion.reduced || motion.lowPower) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const goldColor = getComputedStyle(canvas).getPropertyValue("--caption-gold").trim() || "#ffd34d";
+    const start = performance.now();
+    let raf = 0;
+    const particles = Array.from({ length: 50 }, (_, idx) => ({
+      offset: idx * 22,
+      x: Math.random() * 40 - 20,
+      y: Math.random() * 40 - 20,
+    }));
+
+    const draw = () => {
+      const elapsed = performance.now() - start;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const p of particles) {
+        const age = elapsed - p.offset;
+        if (age < 0 || age > 800) continue;
+        const t = Math.min(1, p.offset / 1400);
+        const angle = t * Math.PI * 3;
+        const cx = canvas.width / 2 + Math.sin(angle) * 80 * (1 - t);
+        const cy = canvas.height * (0.12 + 0.38 * t);
+        ctx.globalAlpha = 1 - age / 800;
+        ctx.fillStyle = goldColor;
+        ctx.beginPath();
+        ctx.arc(cx + p.x + age * 0.015, cy + p.y + age * 0.04, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (elapsed < 2200) raf = requestAnimationFrame(draw);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [motion.ready, motion.reduced, motion.lowPower]);
+
+  const finishOpen = () => {
+    if (!openedRef.current) {
+      openedRef.current = true;
+      onOpen();
+    }
+  };
+
+  const handleClick = () => {
+    if (opening) return;
+    setOpening(true);
+    vibrate(60);
+    setTimeout(finishOpen, motion.reduced ? 150 : 1000);
+    setTimeout(finishOpen, 2500);
+  };
+
+  return (
+    <div className={`chamada-envelope-scene ${opening ? "is-opening" : ""} ${motion.reduced ? "is-reduced" : ""}`}>
+      <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 size-full" />
+      <div className="chamada-envelope-arrival">
+        <div className="chamada-envelope-float">
+          <Button
+            variant="ghost"
+            aria-label={`Abrir a carta para ${name}`}
+            onClick={handleClick}
+            disabled={opening}
+            className="chamada-envelope-photo"
+          >
+            <span aria-hidden="true" className="chamada-envelope-halo" />
+            {image && !imgErr ? (
+              <img
+                src={image}
+                onError={() => setImgErr(true)}
+                alt="Envelope vintage do Polo Norte"
+                className="chamada-envelope-image"
+              />
+            ) : (
+              <span className="chamada-envelope-fallback" aria-hidden="true">
+                <span className="chamada-envelope-star">★</span>
+                <span className="chamada-envelope-stamp">🎄</span>
+                <span className="chamada-envelope-wax">❄</span>
+              </span>
+            )}
+            <span aria-hidden="true" className="chamada-envelope-hand">
+              👆
+            </span>
+            {opening ? (
+              <>
+                <span className="chamada-envelope-flash" />
+                {Array.from({ length: 8 }, (_, idx) => (
+                  <span key={`spark-${idx}`} className={`chamada-opening-spark spark-${idx}`} />
+                ))}
+                {[0, 1, 2].map((idx) => (
+                  <span key={idx} className={`chamada-wax-fragment fragment-${idx}`} />
+                ))}
+                <span className="chamada-emerging-letter" />
+              </>
+            ) : null}
+          </Button>
+        </div>
+      </div>
+      {showHint && !opening ? <p className="chamada-envelope-hint">Toque no lacre para abrir</p> : null}
+    </div>
+  );
+}
+
+function SoundButton({
+  muted,
+  needsTap,
+  onClick,
+}: {
+  muted: boolean;
+  needsTap: boolean;
+  onClick: () => void;
+}) {
+  const label = needsTap ? "Toque para ouvir" : muted ? "Ligar o som" : "Desligar o som";
+  return (
+    <Button
+      variant="ghost"
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="fixed right-3 top-[max(env(safe-area-inset-top),0.5rem)] z-40 grid size-12 place-items-center rounded-full bg-night-deep/70 text-snow"
+    >
+      {muted || needsTap ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
+    </Button>
+  );
+}
+
+function TapSoundHint({ muted }: { muted: boolean }) {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const t = setTimeout(() => setVisible(false), 1600);
+    return () => clearTimeout(t);
+  }, []);
+  if (!visible) return null;
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="chamada-sound-ring pointer-events-none fixed right-3 top-[max(env(safe-area-inset-top),0.5rem)] z-40 size-12 rounded-full"
+      />
+      {muted ? null : (
+        <p
+          role="status"
+          className="chamada-tap-hint pointer-events-none absolute inset-x-0 top-[38%] z-20 text-center"
+        >
+          Ouça o Papai Noel 🎅
+        </p>
+      )}
+    </>
+  );
+}
+
+function LiveCaptions({
+  captions,
+  vids,
+  activeIdxRef,
+  bubbleRef,
+  panelRef,
+}: {
+  captions: Record<string, ChamadaCaptionLine[]>;
+  vids: [React.RefObject<HTMLVideoElement | null>, React.RefObject<HTMLVideoElement | null>];
+  activeIdxRef: React.MutableRefObject<number>;
+  bubbleRef: React.RefObject<HTMLVideoElement | null>;
+  panelRef: React.RefObject<HTMLDivElement | null>;
+}) {
+  const [captionState, setCaptionState] = useState<{
+    line: ChamadaCaptionLine | null;
+    word: number;
+    text: string | null;
+    above: number | null;
+  } | null>(null);
+
+  useEffect(() => {
+    let prevKey = "";
+    const timer = window.setInterval(() => {
+      const bubble = bubbleRef.current;
+      const bubblePlaying = !!(bubble && !bubble.paused);
+      const vid = bubblePlaying ? bubble : vids[activeIdxRef.current]?.current;
+      const slot = bubblePlaying ? "C14" : vid?.dataset.slot;
+      let next: typeof captionState = null;
+
+      if (vid && slot && !vid.paused) {
+        const panel = panelRef.current;
+        const above = panel ? Math.round(window.innerHeight - panel.getBoundingClientRect().top + 12) : null;
+        const curTime = vid.currentTime;
+        const slotLines = captions[slot];
+        if (slotLines) {
+          const line = findActiveLine(slotLines, curTime);
+          if (line) {
+            next = {
+              line,
+              word: line.w.findIndex((w) => isWordActive(w, curTime)),
+              text: null,
+              above,
+            };
+          }
+        } else {
+          const fb = FALLBACK_CAPTIONS[slot];
+          if (fb && vid.duration) {
+            const chunks = fb.text.split(/\s+/).reduce<string[]>((arr, word, idx) => {
+              if (idx % 4 === 0) arr.push(word);
+              else arr[arr.length - 1] += ` ${word}`;
+              return arr;
+            }, []);
+            next = {
+              line: null,
+              word: -1,
+              text: pickProportionalChunk(chunks, curTime / vid.duration),
+              above,
+            };
+          }
+        }
+      }
+
+      const key = next ? `${slot}|${next.line?.a ?? next.text}|${next.word}|${next.above}` : "";
+      if (key !== prevKey) {
+        prevKey = key;
+        setCaptionState(next);
+      }
+    }, 80);
+    return () => window.clearInterval(timer);
+  }, [captions, vids, activeIdxRef, bubbleRef, panelRef]);
+
+  if (!captionState) return null;
+
+  return (
+    <p
+      aria-live="off"
+      style={{
+        bottom: 0,
+        transform: `translateY(${captionState.above === null ? "-30dvh" : `-${captionState.above}px`})`,
+      }}
+      className="chamada-caption pointer-events-none fixed z-20 text-center"
+    >
+      <span key={captionState.line?.a ?? captionState.text} className="chamada-caption-line">
+        {captionState.line
+          ? captionState.line.w.map((w, idx) => (
+              <span key={`${w[0]}-${idx}`} className={idx === captionState.word ? "is-on" : undefined}>
+                {w[2]}
+              </span>
+            ))
+          : captionState.text}
+      </span>
+    </p>
+  );
+}
+
+export function ChamadaPage() {
+  const navigate = useNavigate();
+  const cfg = getSiteConfig();
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const mode = url.searchParams.get("forcar_checkout");
+    if (mode === "cakto" || mode === "mp") {
+      saveSiteConfig({ checkoutVariant: mode === "cakto" ? "B_cakto" : "A_antigo" });
+      url.searchParams.delete("forcar_checkout");
+      window.history.replaceState({}, "", url.toString());
+    }
+  }, []);
+
+  const [media, setMedia] = useState<{
+    clips: Record<string, string>;
+    lite: Record<string, string>;
+    captions: Record<string, ChamadaCaptionLine[]>;
+    poster: string;
+  }>(() => ({
+    clips: { ...cfg.media.clips, envelope: cfg.media.envelope, ambiente: cfg.media.ambienteAudio },
+    lite: { ...cfg.media.lite },
+    captions: {},
+    poster: cfg.media.poster,
+  }));
+
+  const mediaRef = useRef(media);
+  mediaRef.current = media;
+
+  const [showPoster, setShowPoster] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const loadCaptionsAndMedia = async () => {
+    setLoadFailed(false);
+    try {
+      const res = await fetch("/data/chamada-media-pt.json");
+      if (res.ok) {
+        const json = await res.json();
+        const latestCfg = getSiteConfig();
+        setMedia((prev) => ({
+          clips: {
+            ...json.clips,
+            ...latestCfg.media.clips,
+            envelope: latestCfg.media.envelope || json.clips?.envelope,
+            ambiente: latestCfg.media.ambienteAudio || json.clips?.ambiente || "",
+          },
+          lite: { ...json.lite, ...latestCfg.media.lite },
+          captions: json.captions || prev.captions,
+          poster: latestCfg.media.poster || json.poster || prev.poster,
+        }));
+      }
+    } catch {
+      // Fallback captions will still work seamlessly
+    }
+  };
+
+  useEffect(() => {
+    void loadCaptionsAndMedia();
+  }, []);
+
+  const videoRefs: [React.RefObject<HTMLVideoElement | null>, React.RefObject<HTMLVideoElement | null>] = [
+    useRef<HTMLVideoElement | null>(null),
+    useRef<HTMLVideoElement | null>(null),
+  ];
+  const activeVideoIdxRef = useRef(0);
+  const [visibleVideoIdx, setVisibleVideoIdx] = useState(0);
+
+  const queryStep = (typeof window !== "undefined" ? (new URLSearchParams(window.location.search).get("step") as StepId | null) : null);
+
+  const [step, setStep] = useState<StepId>(() => queryStep || "c01");
+  const [panelVisible, setPanelVisible] = useState(() => !!(queryStep && queryStep !== "c01"));
+  const [muted, setMuted] = useState(true);
+  const mutedRef = useRef(true);
+  const soundActivatedRef = useRef(false);
+  const autoplayStartedRef = useRef(false);
+  const [showInitialSoundPrompt, setShowInitialSoundPrompt] = useState(() => !queryStep);
+  const [buffering, setBuffering] = useState(false);
+  const [tapHintKey, setTapHintKey] = useState(0);
+  const [needsTapToUnmute, setNeedsTapToUnmute] = useState(false);
+  const [autoplayBlocked, setAutoplayBlocked] = useState(false);
+  const resumeBlockedRef = useRef<(() => void) | null>(null);
+
+  const [form, setForm] = useState(() => ({
+    name: queryStep ? "Helena" : "",
+    age: queryStep ? "6" : "",
+    beliefIndex: 0,
+    gift: queryStep ? "Bicicleta rosa" : "",
+    praise: queryStep ? "Aprendeu a ler e cuidou do irmãozinho" : "",
+    note: queryStep ? "Com muito carinho de toda a família!" : "",
+    customerName: queryStep ? "Camila Silva" : "",
+    email: queryStep ? "camila@exemplo.com" : "",
+    phone: queryStep ? "(11) 99999-9999" : "",
+    consent: true,
+  }));
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+
+  const [generatedLetter, setGeneratedLetter] = useState<string | null>(() =>
+    queryStep === "letter"
+      ? `Querida Helena,
+Aqui do Polo Norte, separei um tempinho só para você...
+As luzes da minha oficina brilharam mais forte hoje quando os duendes trouxeram o grande Livro Dourado até a minha mesa. Eu coloquei meus óculos, tomei um gole de chocolate quente e abri bem na página com o seu nome, Helena!
+Meu coração ficou quentinho aqui no meio da neve quando descobri que neste ano você aprendeu a ler e cuidou com muito carinho do seu irmãozinho. Que coisa linda!
+Eu já anotei o seu pedido especial: a sua tão sonhada Bicicleta rosa. Os duendes já estão separando as melhores peças para aprontar tudo a tempo do Natal!
+Continue sendo essa menina doce, cheia de imaginação e amor no coração.
+Com todo o meu carinho natalino,
+Papai Noel 🎅`
+      : null
+  );
+  const [earlyDraft, setEarlyDraft] = useState("");
+  const [typedChars, setTypedChars] = useState(0);
+  const [writingStatus, setWritingStatus] = useState<"waiting" | "timeout" | null>(null);
+  const createdOrderRef = useRef<OrderRecord | null>(queryStep === "letter" ? getOrderOrDefault("demo-order", false) : null);
+  const [orderTotal, setOrderTotal] = useState<number>(cfg.prices.video);
+  const [submittingCta, setSubmittingCta] = useState(false);
+
+  const [playC14Bubble, setPlayC14Bubble] = useState(false);
+  const [showStickyCta, setShowStickyCta] = useState(false);
+  const [letterTapHint, setLetterTapHint] = useState<"off" | "on" | "done">("off");
+
+  const bubbleVideoRef = useRef<HTMLVideoElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const letterArticleRef = useRef<HTMLElement | null>(null);
+  const writingBoxRef = useRef<HTMLDivElement | null>(null);
+  const typingCursorRef = useRef<HTMLSpanElement | null>(null);
+  const userScrolledWritingRef = useRef(false);
+  const writingDoneAtRef = useRef<number | null>(null);
+  const [writingFinished, setWritingFinished] = useState(false);
+  const trackedStepsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (trackedStepsRef.current.has(step)) return;
+    trackedStepsRef.current.add(step);
+    trackChamadaStep(step);
+    if (step === "letter") {
+      trackViewContent({
+        content_name: "Carta + Oferta Vídeo do Papai Noel",
+        value: orderTotal,
+        currency: "BRL",
+        order_id: createdOrderRef.current?.orderId,
+      });
+    }
+  }, [step, orderTotal]);
+
+  const firstName = form.name.trim().split(/\s+/)[0] ?? "";
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const onResize = () => setKeyboardOffset(Math.max(0, window.innerHeight - vv.height - vv.offsetTop));
+    vv.addEventListener("resize", onResize);
+    vv.addEventListener("scroll", onResize);
+    return () => {
+      vv.removeEventListener("resize", onResize);
+      vv.removeEventListener("scroll", onResize);
+    };
+  }, []);
+
+  // Preload blobs sequentially (concurrency = 1) yielding bandwidth to the currently playing video
+  const blobMapRef = useRef<Map<string, string>>(new Map());
+  const preloadQueueRef = useRef<string[]>([]);
+  const preloadRunningRef = useRef(false);
+  const preferLiteRef = useRef<boolean>(detectSlowNetwork());
+  const playedSlotsRef = useRef<Set<string>>(new Set());
+  const playSeqRef = useRef(0);
+  const currentPlayingElRef = useRef<HTMLVideoElement | null>(null);
+
+  const resolveRawSlotUrl = (slot: string): string | undefined => {
+    if (preferLiteRef.current && mediaRef.current.lite[slot]) {
+      return mediaRef.current.lite[slot];
+    }
+    return mediaRef.current.clips[slot];
+  };
+
+  const getClipUrl = (slot: string): string | undefined => {
+    return blobMapRef.current.get(slot) ?? resolveRawSlotUrl(slot);
+  };
+
+  const pumpPreloadQueue = () => {
+    if (preloadRunningRef.current) return;
+    const nextSlot = preloadQueueRef.current.find(
+      (s) => !blobMapRef.current.has(s) && !!resolveRawSlotUrl(s)
+    );
+    if (!nextSlot) {
+      preloadQueueRef.current = [];
+      return;
+    }
+
+    // Dá 100% da banda para o vídeo ativo se ele ainda não tiver >= 2.5s de folga no buffer
+    const activeVid = videoRefs[activeVideoIdxRef.current]?.current ?? null;
+    if (
+      activeVid &&
+      !activeVid.paused &&
+      !activeVid.ended &&
+      activeVid.readyState < 4 &&
+      getBufferedLeadSeconds(activeVid) < 2.5
+    ) {
+      window.setTimeout(pumpPreloadQueue, 350);
+      return;
+    }
+
+    preloadQueueRef.current = preloadQueueRef.current.filter((s) => s !== nextSlot);
+    const url = resolveRawSlotUrl(nextSlot);
+    if (!url) {
+      pumpPreloadQueue();
+      return;
+    }
+
+    preloadRunningRef.current = true;
+    fetch(url)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((blob) => {
+        blobMapRef.current.set(nextSlot, URL.createObjectURL(blob));
+      })
+      .catch(() => {})
+      .finally(() => {
+        preloadRunningRef.current = false;
+        window.setTimeout(pumpPreloadQueue, 60);
+      });
+  };
+
+  const preloadSlots = (slots: string[], highPriority = false) => {
+    const incoming = slots.filter((s) => s && !blobMapRef.current.has(s));
+    if (!incoming.length) return;
+    if (highPriority) {
+      const rest = preloadQueueRef.current.filter((s) => !incoming.includes(s));
+      preloadQueueRef.current = [...incoming, ...rest];
+    } else {
+      for (const s of incoming) {
+        if (!preloadQueueRef.current.includes(s)) preloadQueueRef.current.push(s);
+      }
+    }
+    pumpPreloadQueue();
+  };
+
+  // Aproveita o tempo em que o usuário está lendo botões ou digitando para pré-carregar os próximos clipes
+  useEffect(() => {
+    if (!panelVisible) return;
+    const upcomingByStep: Partial<Record<StepId, string[]>> = {
+      c01: ["C01B", "C02", "C03"],
+      c01b: ["C02", "C03", "C04"],
+      name: ["C03", "C04", "C05"],
+      age: ["C04", "C04B", "C05", "C06"],
+      belief: ["C05", "C04B", "C06", "C07"],
+      gift: ["C06", "C07", "C10"],
+      praise: ["C07", "C10", "C11"],
+      note: ["C10", "C11", "C12"],
+      contact: ["C10", "C11", "C12", "C13", "C14"],
+    };
+    const nextList = upcomingByStep[step];
+    if (nextList) preloadSlots(nextList, true);
+  }, [panelVisible, step]);
+
+  useEffect(
+    () => () => {
+      preloadQueueRef.current = [];
+      for (const u of blobMapRef.current.values()) URL.revokeObjectURL(u);
+    },
+    []
+  );
+
+  const stageNextVideo = (slot: string) => {
+    const blobUrl = getClipUrl(slot);
+    const standby = videoRefs[1 - activeVideoIdxRef.current]?.current;
+    if (blobUrl && standby) {
+      standby.pause();
+      if (standby.dataset.slot !== slot || standby.src !== blobUrl) {
+        standby.dataset.slot = slot;
+        standby.preload = "auto";
+        standby.src = blobUrl;
+        standby.load();
+      }
+    }
+  };
+
+  const captureFrameAsPoster = (from: HTMLVideoElement, to: HTMLVideoElement) => {
+    try {
+      if (!from.videoWidth) return;
+      const c = document.createElement("canvas");
+      c.width = from.videoWidth;
+      c.height = from.videoHeight;
+      c.getContext("2d")?.drawImage(from, 0, 0);
+      to.poster = c.toDataURL("image/jpeg", 0.7);
+    } catch {}
+  };
+
+  const playClip = (
+    slot: string,
+    opts: { silent?: boolean; next?: string[]; onReveal?: () => void } = {}
+  ): Promise<void> => {
+    const src = getClipUrl(slot);
+    if (!src || playedSlotsRef.current.has(slot)) {
+      opts.onReveal?.();
+      return Promise.resolve();
+    }
+    playedSlotsRef.current.add(slot);
+
+    const seq = ++playSeqRef.current;
+    const curVid = videoRefs[activeVideoIdxRef.current]?.current;
+    if (!curVid) {
+      opts.onReveal?.();
+      return Promise.resolve();
+    }
+    curVid.pause();
+
+    let targetVid = curVid;
+    if (curVid.dataset.slot !== slot || !curVid.paused || curVid.ended) {
+      const altVid = videoRefs[1 - activeVideoIdxRef.current]?.current;
+      if (altVid) {
+        targetVid = altVid;
+        if (
+          targetVid.dataset.slot !== slot ||
+          (blobMapRef.current.has(slot) && !targetVid.src.startsWith("blob:"))
+        ) {
+          captureFrameAsPoster(curVid, targetVid);
+          targetVid.dataset.slot = slot;
+          targetVid.src = src;
+          targetVid.load();
+        }
+      }
+    }
+
+    targetVid.loop = false;
+    targetVid.muted = !!opts.silent || mutedRef.current;
+    const targetIdx = targetVid === videoRefs[0].current ? 0 : 1;
+    const revealAt = opts.onReveal ? getRevealTime(mediaRef.current.captions[slot]) : null;
+    let revealed = false;
+    const triggerReveal = () => {
+      if (!revealed && seq === playSeqRef.current) {
+        revealed = true;
+        opts.onReveal?.();
+      }
+    };
+
+    return new Promise((resolve) => {
+      let finished = false;
+      let switchedVisible = false;
+      let watchInterval = 0;
+      let stallTimer = 0;
+
+      const markVisible = () => {
+        if (switchedVisible || seq !== playSeqRef.current) return;
+        switchedVisible = true;
+        activeVideoIdxRef.current = targetIdx;
+        setVisibleVideoIdx(targetIdx);
+        setShowPoster(false);
+        setBuffering(false);
+        if (opts.next?.[0]) preloadSlots([opts.next[0]]);
+        const other = videoRefs[1 - targetIdx]?.current;
+        setTimeout(() => {
+          if (activeVideoIdxRef.current === targetIdx) {
+            other?.pause();
+            if (opts.next?.[0]) stageNextVideo(opts.next[0]);
+          }
+        }, 250);
+
+        let lastTime = targetVid.currentTime;
+        let lastProgressAt = Date.now();
+        watchInterval = window.setInterval(() => {
+          if (finished || seq !== playSeqRef.current) {
+            window.clearInterval(watchInterval);
+            return;
+          }
+          const curT = targetVid.currentTime;
+          if (Math.abs(curT - lastTime) > 0.02) {
+            lastTime = curT;
+            lastProgressAt = Date.now();
+          }
+          const dur = Number.isFinite(targetVid.duration) && targetVid.duration > 0 ? targetVid.duration : 0;
+          if (targetVid.ended || (dur > 0 && curT >= dur - 0.04)) {
+            targetVid.pause();
+            finish();
+            return;
+          }
+          // Escape de segurança apenas se o vídeo ficar completamente travado sem avançar por >12s
+          if (Date.now() - lastProgressAt >= 12000) {
+            preferLiteRef.current = true;
+            targetVid.pause();
+            finish();
+          }
+        }, 400);
+      };
+
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        if (watchInterval) window.clearInterval(watchInterval);
+        if (stallTimer) window.clearTimeout(stallTimer);
+        if (resumeBlockedRef.current) {
+          resumeBlockedRef.current = null;
+          setAutoplayBlocked(false);
+        }
+        if (currentPlayingElRef.current === targetVid) currentPlayingElRef.current = null;
+        targetVid.onplaying = null;
+        targetVid.ontimeupdate = null;
+        targetVid.onended = null;
+        targetVid.onerror = null;
+        targetVid.onwaiting = null;
+        setBuffering(false);
+        if (opts.next) preloadSlots(opts.next, true);
+        triggerReveal();
+        resolve();
+      };
+
+      targetVid.onwaiting = () => {
+        if (!finished && switchedVisible && !stallTimer) {
+          stallTimer = window.setTimeout(() => {
+            if (!finished && seq === playSeqRef.current) {
+              preferLiteRef.current = true;
+              setBuffering(true);
+            }
+          }, 900);
+        }
+      };
+
+      targetVid.onplaying = () => {
+        if (stallTimer) {
+          window.clearTimeout(stallTimer);
+          stallTimer = 0;
+        }
+        setBuffering(false);
+        markVisible();
+      };
+
+      targetVid.ontimeupdate = () => {
+        if (targetVid.currentTime > 0.05) {
+          markVisible();
+          if (stallTimer) {
+            window.clearTimeout(stallTimer);
+            stallTimer = 0;
+            setBuffering(false);
+          }
+        }
+        if (revealAt !== null && targetVid.currentTime >= revealAt) {
+          triggerReveal();
+        }
+        if (targetVid.ended || (targetVid.duration > 0 && targetVid.currentTime >= targetVid.duration - 0.04)) {
+          targetVid.pause();
+          finish();
+        }
+      };
+
+      targetVid.onended = () => {
+        targetVid.pause();
+        finish();
+      };
+
+      targetVid.onerror = () => {
+        targetVid.pause();
+        finish();
+      };
+
+      const attemptPlay = (forceMuted: boolean) => {
+        if (finished || seq !== playSeqRef.current) return;
+        const wasUnmuted = !targetVid.muted;
+        if (forceMuted) targetVid.muted = true;
+        currentPlayingElRef.current = targetVid;
+        let p: Promise<void>;
+        try {
+          p = targetVid.play();
+        } catch {
+          p = Promise.reject(new Error("Playback rejected"));
+        }
+        p.catch((err) => {
+          if (finished || seq !== playSeqRef.current) return;
+          if (!forceMuted) {
+            if (wasUnmuted) setNeedsTapToUnmute(true);
+            attemptPlay(true);
+          } else if (err?.name === "NotAllowedError" || targetVid.readyState >= 2) {
+            resumeBlockedRef.current = () => {
+              resumeBlockedRef.current = null;
+              setAutoplayBlocked(false);
+              targetVid.play().catch(() => finish());
+            };
+            setAutoplayBlocked(true);
+          } else {
+            finish();
+          }
+        });
+      };
+
+      waitForReady(targetVid).then(() => attemptPlay(false));
+    });
+  };
+
+  // Start C01 automatically on mount
+  useEffect(() => {
+    if (autoplayStartedRef.current || !media.clips.C01) return;
+    autoplayStartedRef.current = true;
+    const v0 = videoRefs[0].current;
+    if (v0) {
+      v0.preload = "auto";
+      v0.dataset.slot = "C01";
+      if (v0.getAttribute("src") !== media.clips.C01) {
+        v0.src = media.clips.C01;
+      }
+    }
+    void playClip("C01", {
+      silent: !soundActivatedRef.current,
+      next: ["C01B", "C02"],
+      onReveal: () => setPanelVisible(true),
+    });
+  }, [media.clips.C01]);
+
+  const activateInitialSound = () => {
+    if (soundActivatedRef.current) return;
+    unlockVideos([videoRefs[1 - activeVideoIdxRef.current]?.current]);
+    soundActivatedRef.current = true;
+    mutedRef.current = false;
+    setMuted(false);
+    setShowInitialSoundPrompt(false);
+    setNeedsTapToUnmute(false);
+    const cur = videoRefs[activeVideoIdxRef.current]?.current;
+    if (cur) cur.muted = false;
+    resumeBlockedRef.current?.();
+  };
+
+  const handleUnmuteTap = () => {
+    unlockVideos([videoRefs[1 - activeVideoIdxRef.current]?.current]);
+    setNeedsTapToUnmute(false);
+    mutedRef.current = false;
+    setMuted(false);
+    resumeBlockedRef.current?.();
+    const b = bubbleVideoRef.current;
+    if (b) {
+      b.muted = false;
+      if (b.paused && !b.ended) b.play().catch(() => setNeedsTapToUnmute(true));
+    }
+    const cur = currentPlayingElRef.current ?? videoRefs[activeVideoIdxRef.current]?.current;
+    if (cur) {
+      cur.muted = false;
+      if (cur.paused && !cur.ended) cur.play().catch(() => setNeedsTapToUnmute(true));
+    }
+  };
+
+  const toggleMute = () => {
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    const cur = videoRefs[activeVideoIdxRef.current]?.current;
+    if (cur) cur.muted = next;
+    if (bubbleVideoRef.current) bubbleVideoRef.current.muted = next;
+  };
+
+  const advanceWithClip = async (slot: string, nextStep: StepId, preloadNext: string[] = []) => {
+    setPanelVisible(false);
+    setStep(nextStep);
+    await playClip(slot, {
+      next: preloadNext,
+      onReveal: () => setPanelVisible(true),
+    });
+  };
+
+  // Interactive step handlers
+  const handleStepC01 = async () => {
+    setPanelVisible(false);
+    setStep("c01b");
+    await playClip("C01B", {
+      next: ["C02"],
+      onReveal: () => setPanelVisible(true),
+    });
+  };
+
+  const handleStepName = async () => {
+    if (form.name.trim().length < 2) {
+      setErrorMsg("Escreva o nome da criança.");
+      return;
+    }
+    setErrorMsg(null);
+    await advanceWithClip("C03", "age", ["C04"]);
+  };
+
+  const handleStepAge = async (age: string) => {
+    setForm((prev) => ({ ...prev, age }));
+    await advanceWithClip("C04", "belief", ["C04B", "C05"]);
+  };
+
+  const handleStepBelief = async (idx: number) => {
+    setForm((prev) => ({ ...prev, beliefIndex: idx }));
+    setPanelVisible(false);
+    if (idx === 2) {
+      await playClip("C04B", { next: ["C05"] });
+    }
+    await advanceWithClip("C05", "gift", ["C06"]);
+  };
+
+  const handleStepGift = async () => {
+    if (form.gift.trim().length < 2) {
+      setErrorMsg("Conte o presente pedido.");
+      return;
+    }
+    setErrorMsg(null);
+    await advanceWithClip("C06", "praise", ["C07"]);
+  };
+
+  const startEarlyLetterDraft = (praiseVal: string) => {
+    void generateSantaLetter({
+      childName: form.name.trim(),
+      childAge: parseInt(form.age, 10) || 6,
+      giftWish: form.gift.trim(),
+      behaviorNote: praiseVal.trim(),
+      beliefIndex: form.beliefIndex,
+    }).then((txt) => setEarlyDraft(txt));
+  };
+
+  const handleStepPraise = async () => {
+    if (form.praise.trim().length < 5) {
+      setErrorMsg("Conte um pouquinho mais (mín. 5 letras).");
+      return;
+    }
+    setErrorMsg(null);
+    startEarlyLetterDraft(form.praise);
+    await advanceWithClip("C07", "note", ["C10", "C11"]);
+  };
+
+  const handleStepNote = async (skip: boolean) => {
+    if (skip) setForm((prev) => ({ ...prev, note: "" }));
+    setPanelVisible(false);
+    setStep("contact");
+    videoRefs[activeVideoIdxRef.current]?.current?.pause();
+    setPanelVisible(true);
+  };
+
+  const c11StateRef = useRef({ done: false, deadline: null as number | null, at: 0 });
+  const sealStartedRef = useRef(false);
+  const skippedToLetterRef = useRef(false);
+
+  const runSealAndSleigh = async () => {
+    stageNextVideo("C12");
+    setStep("seal");
+    setTimeout(() => vibrate(60), 1500);
+    await playClip("C12", { next: ["C13"] });
+    if (!skippedToLetterRef.current) {
+      setStep("sleigh");
+      await playClip("C13");
+      if (!skippedToLetterRef.current) {
+        setStep("envelope");
+      }
+    }
+  };
+
+  const beginLetterGeneration = () => {
+    setWritingStatus("waiting");
+    void (async () => {
+      try {
+        const letter = await generateSantaLetter({
+          childName: form.name.trim(),
+          childAge: parseInt(form.age, 10) || 6,
+          giftWish: form.gift.trim(),
+          behaviorNote: form.praise.trim(),
+          note: form.note.trim(),
+          beliefIndex: form.beliefIndex,
+        });
+        const order = await createOrder({
+          childName: form.name.trim(),
+          childAge: parseInt(form.age, 10) || 6,
+          giftWish: form.gift.trim(),
+          behaviorNote: form.praise.trim(),
+          note: form.note.trim(),
+          beliefIndex: form.beliefIndex,
+          customerName: form.customerName.trim(),
+          customerEmail: form.email.trim(),
+          phone: form.phone,
+          consent: true,
+          preGeneratedLetter: letter,
+          autoApprove: true,
+        });
+        createdOrderRef.current = order;
+        setOrderTotal(computeOrderTotal(order));
+        setGeneratedLetter(letter);
+        setWritingStatus(null);
+        void syncOrderToCloud(order);
+      } catch {
+        setWritingStatus("timeout");
+      }
+    })();
+  };
+
+  const handleStepContact = async () => {
+    const latestCfg = getSiteConfig();
+    if (form.customerName.trim().length < 2) {
+      setErrorMsg("Informe seu nome.");
+      return;
+    }
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
+      setErrorMsg("Confira o e-mail.");
+      return;
+    }
+    const phoneDigits = form.phone.replace(/\D/g, "");
+    if ((latestCfg.checkoutVariant !== "B_cakto" || phoneDigits.length > 0) && phoneDigits.length < 10) {
+      setErrorMsg("Confira o WhatsApp com DDD.");
+      return;
+    }
+    if (!form.consent) {
+      setErrorMsg("Marque a confirmação para continuar.");
+      return;
+    }
+
+    setErrorMsg(null);
+    setPanelVisible(false);
+    trackLead({
+      content_name: "Chamada Papai Noel — Contato",
+      value: orderTotal,
+      currency: "BRL",
+      email: form.email.trim(),
+      phone: form.phone,
+      name: form.customerName.trim(),
+    });
+    beginLetterGeneration();
+
+    await playClip("C10", { next: ["C11"] });
+    c11StateRef.current = { done: false, deadline: null, at: Date.now() };
+    sealStartedRef.current = false;
+    setStep("writing");
+  };
+
+  const greetingPrefix = getGreetingPrefix(form.name);
+  const fullWritingText = generatedLetter
+    ? greetingPrefix + stripDuplicateGreeting(generatedLetter)
+    : greetingPrefix + (earlyDraft ? stripDuplicateGreeting(earlyDraft) : "");
+  const fullWritingRef = useRef(fullWritingText);
+  fullWritingRef.current = fullWritingText;
+  const letterReadyRef = useRef(false);
+  letterReadyRef.current = generatedLetter !== null;
+
+  // Typewriter effect during step === "writing" + seamless dual-video crossfade loop (0s..5s) until almost finished
+  useEffect(() => {
+    if (step !== "writing") return;
+    playSeqRef.current += 1;
+    userScrolledWritingRef.current = false;
+    writingDoneAtRef.current = null;
+    setWritingFinished(false);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const prefixLen = greetingPrefix.length;
+    let pos = 0;
+    let lastTick = Date.now();
+    let loopReleasedAt: number | null = null;
+    let crossfading = false;
+    let cancelled = false;
+    let resetTimer: number | null = null;
+
+    const c11Src = getClipUrl("C11");
+
+    const clearHandlers = (v: HTMLVideoElement | null) => {
+      if (!v) return;
+      v.onplaying = null;
+      v.ontimeupdate = null;
+      v.onended = null;
+      v.onerror = null;
+      v.onwaiting = null;
+    };
+
+    const prepareC11 = (v: HTMLVideoElement | null, autoPlay: boolean) => {
+      if (!v || !c11Src) return;
+      clearHandlers(v);
+      if (v.dataset.slot !== "C11") {
+        v.pause();
+        v.dataset.slot = "C11";
+        v.preload = "auto";
+        v.src = c11Src;
+        v.load();
+      } else {
+        try {
+          if (Math.abs(v.currentTime) > 0.05) v.currentTime = 0;
+        } catch {}
+      }
+      if (autoPlay) {
+        v.muted = mutedRef.current;
+        currentPlayingElRef.current = v;
+        v.play()
+          .then(() => {
+            if (!cancelled) {
+              setShowPoster(false);
+              setBuffering(false);
+            }
+          })
+          .catch(() => {
+            v.muted = true;
+            void v.play().catch(() => {});
+          });
+      } else {
+        v.pause();
+        v.muted = true;
+      }
+    };
+
+    const initActiveIdx = activeVideoIdxRef.current;
+    const initStandbyIdx = 1 - initActiveIdx;
+    // Se o vídeo standby já estiver pré-carregado com C11, troca direto para ele; senão inicia no ativo
+    const standbyPreloaded = videoRefs[initStandbyIdx]?.current?.dataset.slot === "C11";
+    const startIdx = standbyPreloaded ? initStandbyIdx : initActiveIdx;
+    const otherIdx = 1 - startIdx;
+
+    activeVideoIdxRef.current = startIdx;
+    setVisibleVideoIdx(startIdx);
+    prepareC11(videoRefs[startIdx]?.current ?? null, true);
+    prepareC11(videoRefs[otherIdx]?.current ?? null, false);
+
+    const tick = () => {
+      if (cancelled) return;
+      const now = Date.now();
+      const targetStr = fullWritingRef.current;
+      const isDone = letterReadyRef.current;
+
+      pos = reducedMotion
+        ? targetStr.length
+        : Math.min(targetStr.length, pos + ((now - lastTick) / 1000) * (pos < prefixLen ? 18 : 35));
+      lastTick = now;
+      setTypedChars(Math.floor(pos));
+
+      const activeIdx = activeVideoIdxRef.current;
+      const standbyIdx = 1 - activeIdx;
+      const c11Vid = videoRefs[activeIdx]?.current ?? null;
+      const standbyVid = videoRefs[standbyIdx]?.current ?? null;
+
+      const vidDuration = c11Vid && Number.isFinite(c11Vid.duration) && c11Vid.duration > 0 ? c11Vid.duration : 10.08;
+      const tailDuration = Math.max(3, vidDuration - 5);
+      const remainingChars = Math.max(0, targetStr.length - pos);
+      const remainingWriteSec = remainingChars / 35;
+
+      // Libera o vídeo para ir até o fim quando a escrita da carta estiver quase acabando
+      if (loopReleasedAt === null && isDone && remainingWriteSec <= tailDuration) {
+        loopReleasedAt = now;
+        if (!crossfading) {
+          stageNextVideo("C12");
+        }
+      }
+
+      // Enquanto não estiver quase acabando, faz crossfade suave de volta para 0s antes de chegar aos 5s
+      if (loopReleasedAt === null) {
+        if (!crossfading && standbyVid && standbyVid.dataset.slot !== "C11") {
+          prepareC11(standbyVid, false);
+        }
+        if (c11Vid && !c11Vid.paused && c11Vid.currentTime >= 4.45 && !crossfading && standbyVid) {
+          crossfading = true;
+          const prevVid = c11Vid;
+          try {
+            if (Math.abs(standbyVid.currentTime) > 0.05) {
+              standbyVid.currentTime = 0;
+            }
+          } catch {}
+          standbyVid.muted = mutedRef.current;
+          currentPlayingElRef.current = standbyVid;
+          void standbyVid
+            .play()
+            .then(() => {
+              if (cancelled) return;
+              activeVideoIdxRef.current = standbyIdx;
+              setVisibleVideoIdx(standbyIdx);
+              resetTimer = window.setTimeout(() => {
+                if (cancelled) return;
+                prevVid.pause();
+                try {
+                  prevVid.currentTime = 0;
+                } catch {}
+                crossfading = false;
+                if (loopReleasedAt !== null) {
+                  stageNextVideo("C12");
+                }
+              }, 520);
+            })
+            .catch(() => {
+              crossfading = false;
+            });
+        }
+      }
+
+      const typedOut = pos >= targetStr.length;
+      const releaseDeadline =
+        loopReleasedAt !== null ? loopReleasedAt + (vidDuration + 2) * 1000 : Number.POSITIVE_INFINITY;
+      const activeEnded = !!(c11Vid && (c11Vid.ended || (vidDuration > 0 && c11Vid.currentTime >= vidDuration - 0.05)));
+      if (loopReleasedAt !== null && activeEnded) {
+        c11StateRef.current.done = true;
+      }
+      const c11Finished =
+        c11StateRef.current.done || !c11Src || now >= releaseDeadline;
+
+      if (isDone && typedOut && c11Finished && !sealStartedRef.current) {
+        setTypedChars(targetStr.length);
+        if (writingDoneAtRef.current === null) {
+          writingDoneAtRef.current = now;
+          setWritingFinished(true);
+        }
+        if (now - writingDoneAtRef.current >= 5000) {
+          sealStartedRef.current = true;
+          window.clearInterval(interval);
+          void runSealAndSleigh();
+        }
+      }
+    };
+
+    const interval = window.setInterval(tick, 50);
+    tick();
+    return () => {
+      cancelled = true;
+      window.clearInterval(interval);
+      if (resetTimer !== null) window.clearTimeout(resetTimer);
+    };
+  }, [step, greetingPrefix.length]);
+
+  // Auto-scroll letter box to follow typing unless user scrolled manually
+  useEffect(() => {
+    if (step !== "writing" || userScrolledWritingRef.current) return;
+    const box = writingBoxRef.current;
+    const cursor = typingCursorRef.current;
+    if (!box || !cursor) return;
+    const targetTop = Math.max(0, cursor.offsetTop - box.clientHeight * 0.62);
+    if (targetTop > box.scrollTop + 2) {
+      box.scrollTop = targetTop;
+    }
+  }, [step, typedChars]);
+
+  const openLetterView = () => {
+    setStep("letter");
+    videoRefs[activeVideoIdxRef.current]?.current?.pause();
+    window.scrollTo({ top: 0 });
+    if (mediaRef.current.clips.C14) {
+      setPlayC14Bubble(true);
+    }
+  };
+
+  // Play floating C14 circular video bubble on letter screen
+  useEffect(() => {
+    const b = bubbleVideoRef.current;
+    if (!playC14Bubble || !b || !media.clips.C14 || playedSlotsRef.current.has("C14")) return;
+    playedSlotsRef.current.add("C14");
+    b.loop = false;
+    b.muted = mutedRef.current;
+    b.dataset.slot = "C14";
+    b.src = getClipUrl("C14") || media.clips.C14;
+    b.onplaying = () => setShowStickyCta(true);
+    b.onended = () => b.pause();
+    waitForReady(b)
+      .then(() => b.play())
+      .catch(() => {
+        b.muted = true;
+        setNeedsTapToUnmute(true);
+        b.play().catch(() => setNeedsTapToUnmute(true));
+      });
+  }, [playC14Bubble, media.clips.C14]);
+
+  useEffect(() => {
+    if (step !== "letter") return;
+    const t = setTimeout(() => setShowStickyCta(true), 2500);
+    return () => clearTimeout(t);
+  }, [step]);
+
+  const handleBuyCta = async () => {
+    const latestCfg = getSiteConfig();
+    let order = createdOrderRef.current;
+    setSubmittingCta(true);
+    setErrorMsg(null);
+
+    try {
+      if (!order) {
+        order = await createOrder({
+          childName: form.name.trim() || "Criança",
+          childAge: parseInt(form.age, 10) || 6,
+          giftWish: form.gift.trim() || "Presente especial",
+          behaviorNote: form.praise.trim() || "Espalhou alegria o ano inteiro",
+          note: form.note.trim(),
+          customerName: form.customerName.trim() || "Responsável",
+          customerEmail: form.email.trim() || "contato@exemplo.com",
+          phone: form.phone,
+          consent: true,
+          preGeneratedLetter: generatedLetter || fullWritingText,
+          autoApprove: true,
+        });
+        createdOrderRef.current = order;
+      }
+
+      if (latestCfg.checkoutVariant === "B_cakto" && latestCfg.externalCheckoutUrl) {
+        trackInitiateCheckout({
+          order_id: order.orderId,
+          value: computeOrderTotal(order),
+          currency: "BRL",
+          content_name: "Vídeo + Carta Personalizada do Papai Noel",
+        });
+        await syncOrderToCloud(order);
+        window.location.assign(buildCaktoCheckoutUrl(latestCfg.externalCheckoutUrl, order));
+        return;
+      }
+
+      navigate(`/pagamento/${order.orderId}`);
+    } catch {
+      setErrorMsg("Não foi possível continuar. Tente de novo.");
+      setSubmittingCta(false);
+    }
+  };
+
+  const scrollFieldIntoView = (e: React.FocusEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const el = e.target;
+    setTimeout(() => el.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
+  };
+
+  const latestCfg = getSiteConfig();
+  const isLean = latestCfg.checkoutVariant === "A_enxuto";
+  const isExternal = latestCfg.checkoutVariant === "B_cakto" && !!latestCfg.externalCheckoutUrl;
+  const ctaText =
+    submittingCta && isExternal
+      ? "Abrindo pagamento seguro…"
+      : isLean || latestCfg.showPriceInChamadaCta
+        ? `Quero o vídeo por ${formatCurrencyBRL(orderTotal)} 🎅`
+        : `Quero o vídeo para ${firstName} 🎅`;
+
+  const primaryBtnCls = "chamada-response chamada-primary";
+  const secondaryBtnCls = "chamada-response";
+  const chipCls = (selected: boolean) => `chamada-chip ${selected ? "is-selected" : ""}`;
+  const fieldCls = "chamada-field";
+
+  if (step === "letter") {
+    return (
+      <div className="scene-night min-h-[100dvh] pb-24 text-snow">
+        <SoundButton
+          muted={muted}
+          needsTap={needsTapToUnmute}
+          onClick={needsTapToUnmute ? handleUnmuteTap : toggleMute}
+        />
+        <main
+          className={`mx-auto max-w-xl px-4 pt-12 ${
+            showStickyCta ? "pb-[calc(110px+env(safe-area-inset-bottom))]" : ""
+          }`}
+        >
+          <article
+            ref={letterArticleRef}
+            onClick={() => {
+              if (letterTapHint === "off") {
+                setLetterTapHint("on");
+                setTimeout(() => setLetterTapHint("done"), 2600);
+              }
+            }}
+            data-clarity-mask="true"
+            className="letter-sheet chamada-letter-sheet chamada-letter-reveal relative px-5 py-5"
+          >
+            <p className="font-display text-2xl font-semibold italic sm:text-[26px]">Para {firstName} — Polo Norte</p>
+            <div className="chamada-letter-body mt-5 whitespace-pre-line font-display">
+              {generatedLetter || fullWritingText}
+            </div>
+            <div className="mt-5 flex items-end justify-between gap-4 border-t border-[color:var(--letter-ink)]/20 pt-4">
+              <NorthPoleWaxSeal />
+              <div className="text-right">
+                <span className="whitespace-nowrap font-script text-4xl sm:text-5xl">Papai Noel</span>
+                <span className="mt-1 block text-sm">Oficina do Polo Norte</span>
+              </div>
+            </div>
+          </article>
+
+          <p
+            aria-hidden="true"
+            className="mt-4 text-center text-sm leading-4 text-snow/70 motion-safe:animate-bounce"
+          >
+            ↓
+          </p>
+
+          {letterTapHint === "on" ? (
+            <p
+              role="status"
+              className="chamada-tap-hint pointer-events-none fixed inset-x-0 top-1/3 z-40 text-center"
+            >
+              Role para ver o presente 🎁
+            </p>
+          ) : null}
+
+          <section className="chamada-example mt-10 sm:mt-12">
+            <h2 className="font-display text-2xl font-bold leading-tight sm:text-3xl">🎬 Exemplo de como fica o vídeo</h2>
+            <div className="chamada-example-content">
+              <p className="mt-2.5 text-sm text-snow/80">
+                Este é apenas um <strong>exemplo curto</strong> com nome fictício. O vídeo completo de{" "}
+                <span data-clarity-mask="true" className="font-semibold text-gold">
+                  {firstName}
+                </span>{" "}
+                tem <strong>mais duração</strong>, com o nome e toda a carta que você acabou de ler.
+              </p>
+              <div className="chamada-example-video mt-4">
+                <SampleVideoPlayer country="BR" />
+              </div>
+            </div>
+          </section>
+
+          <div className="chamada-ticket mt-14 sm:mt-16 rounded-3xl border-2 border-dashed border-gold bg-night-deep/80 p-6">
+            <p className="text-xs font-bold tracking-[0.25em] text-gold uppercase">✨ Ingresso do Polo Norte ✨</p>
+            <h2 className="mt-2.5 font-display text-2xl font-bold leading-snug sm:text-3xl">
+              🎟️ Mensagem em vídeo do Papai Noel para{" "}
+              <span data-clarity-mask="true" className="text-gold">
+                {firstName}
+              </span>{" "}
+              🎄
+            </h2>
+            <ul className="mt-5 space-y-3 text-base">
+              <li className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-night-deep shadow-xs"
+                >
+                  <Check className="size-3.5 stroke-[3]" />
+                </span>
+                <span>
+                  🎅 Ele fala o nome, a idade, o presente (<span data-clarity-mask="true">{form.gift}</span>) e a
+                  conquista dela — além de uma <strong>mensagem própria do bom velhinho</strong> do Natal e da leitura
+                  da carta escrita
+                </span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-night-deep shadow-xs"
+                >
+                  <Check className="size-3.5 stroke-[3]" />
+                </span>
+                <span>📱✉️ Chega no seu WhatsApp e e-mail em poucos minutos</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-night-deep shadow-xs"
+                >
+                  <Check className="size-3.5 stroke-[3]" />
+                </span>
+                <span>🛡️ Garantia mágica: se não amar, devolvemos o dinheiro</span>
+              </li>
+            </ul>
+            <div className="mt-5 overflow-hidden rounded-2xl border border-gold/30 shadow-frame">
+              <img
+                src="/images/entregavel%20mockup%20natal%20carta%20video.webp"
+                alt="Mockup do vídeo personalizado e carta impressa do Papai Noel"
+                className="block h-auto w-full object-cover"
+                loading="lazy"
+              />
+            </div>
+            <div className="mt-5 rounded-2xl border border-gold/45 bg-gold/10 p-4 text-sm">
+              <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-gold uppercase">
+                <span>🎁</span> Bônus Especial Incluso
+              </p>
+              <p className="mt-1.5 leading-snug text-snow/95">
+                📜 Você também recebe a <strong>carta totalmente personalizada e estilizada</strong> como uma carta de
+                verdade do Polo Norte, <strong>pronta para imprimir em casa!</strong> 🖨️✨
+              </p>
+            </div>
+            <div className="mt-6 flex flex-col items-center text-center">
+              <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-night/90 px-4 py-1.5 text-xs font-bold tracking-wide text-snow shadow-xs">
+                <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
+                <span>OFERTA DE NATAL · 55% de desconto liberado</span>
+              </span>
+
+              <p className="mt-3 text-sm text-snow/75">
+                De <span className="line-through">R$ 55,90</span> por:
+              </p>
+
+              <p className="mt-1 font-display text-4xl font-extrabold tracking-tight text-gold sm:text-5xl">
+                {formatCurrencyBRL(orderTotal)}
+              </p>
+
+              <p className="mt-1 text-base font-bold text-emerald-300">
+                à vista ou em até 5x no cartão
+              </p>
+
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
+                  <span aria-hidden="true">🔒</span> Pagamento único
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
+                  <span aria-hidden="true">⚡</span> Acesso imediato
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
+                  <span aria-hidden="true">♾️</span> Acesso vitalício
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <Button
+                variant="ghost"
+                type="button"
+                className={`${primaryBtnCls} text-lg`}
+                disabled={submittingCta}
+                onClick={() => void handleBuyCta()}
+              >
+                {submittingCta ? <LoaderCircle className="mr-2 inline size-5 motion-safe:animate-spin" /> : null}
+                {ctaText}
+              </Button>
+              {isLean ? (
+                <p className="mt-2 text-center text-xs opacity-80">Pix ou cartão · 🔒 Garantia de 7 dias</p>
+              ) : null}
+              {errorMsg ? (
+                <p
+                  role="alert"
+                  className="mt-3 rounded-md bg-background/80 p-2 text-center text-sm font-semibold text-gold"
+                >
+                  {errorMsg}
+                </p>
+              ) : null}
+            </div>
+
+            <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-400/35 bg-emerald-950/35 p-3.5 text-left text-xs sm:text-sm">
+              <span
+                aria-hidden="true"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
+              >
+                <ShieldCheck className="size-5" />
+              </span>
+              <p className="leading-snug text-snow/90">
+                <strong className="text-snow">7 dias de garantia.</strong> Se não gostar, devolvemos 100% do seu
+                dinheiro. Sem perguntas.
+              </p>
+            </div>
+            {createdOrderRef.current ? (
+              <Link
+                to={`/revisar/${createdOrderRef.current.orderId}`}
+                className="mt-4 block text-center text-sm text-snow/70 underline"
+              >
+                Editar a carta
+              </Link>
+            ) : null}
+          </div>
+
+          <ChamadaTestimonials />
+        </main>
+
+        {showStickyCta ? (
+          <div className="chamada-sticky-cta fixed inset-x-0 bottom-0 z-30 px-4 pt-3">
+            {errorMsg ? (
+              <p
+                role="alert"
+                className="mb-2 rounded-md bg-background/90 p-2 text-center text-sm font-semibold text-gold"
+              >
+                {errorMsg}
+              </p>
+            ) : null}
+            <Button
+              variant="ghost"
+              type="button"
+              className={`${primaryBtnCls} flex-col gap-0 text-lg`}
+              disabled={submittingCta}
+              onClick={() => void handleBuyCta()}
+            >
+              <span>
+                {submittingCta ? <LoaderCircle className="mr-2 inline size-5 motion-safe:animate-spin" /> : null}
+                {ctaText}
+              </span>
+              {isLean ? (
+                <span className="text-[11px] font-normal opacity-80">Pix ou cartão · 🔒 Garantia de 7 dias</span>
+              ) : null}
+            </Button>
+          </div>
+        ) : null}
+
+        {playC14Bubble && media.clips.C14 ? (
+          <video
+            ref={bubbleVideoRef}
+            loop={false}
+            muted
+            playsInline
+            className="fixed right-3 top-[calc(max(env(safe-area-inset-top),0.5rem)+3.5rem)] z-30 size-24 rounded-full border-4 border-gold object-cover shadow-frame"
+          />
+        ) : null}
+
+        <LiveCaptions
+          captions={media.captions}
+          vids={videoRefs}
+          activeIdxRef={activeVideoIdxRef}
+          bubbleRef={bubbleVideoRef}
+          panelRef={panelRef}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div
+      onClickCapture={() => {
+        if (!soundActivatedRef.current) activateInitialSound();
+      }}
+      onClick={(e) => {
+        if (!(e.target as HTMLElement).closest("button,input,textarea,label,a,[data-call-answer]")) {
+          setTapHintKey(Date.now());
+        }
+      }}
+      className="fixed inset-0 overflow-hidden bg-night-deep text-snow"
+    >
+      {[0, 1].map((idx) => (
+        <video
+          key={idx}
+          ref={videoRefs[idx]}
+          loop={false}
+          muted
+          playsInline
+          preload={idx === 0 && media.clips.C01 ? "auto" : "none"}
+          src={idx === 0 ? media.clips.C01 : undefined}
+          data-slot={idx === 0 && media.clips.C01 ? "C01" : undefined}
+          poster={idx === 0 ? media.poster : undefined}
+          onPlaying={() => setShowPoster(false)}
+          className={`absolute inset-0 size-full object-cover transition-opacity ${
+            step === "writing" ? "duration-500" : "duration-200"
+          } ${visibleVideoIdx === idx ? "opacity-100" : "opacity-0"}`}
+        />
+      ))}
+
+      <img
+        data-call-poster="true"
+        aria-hidden={!showPoster}
+        src={media.poster}
+        alt="Papai Noel no Polo Norte"
+        fetchPriority="high"
+        loading="eager"
+        width={480}
+        height={854}
+        className={`pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-150 ${
+          showPoster ? "opacity-100" : "opacity-0"
+        }`}
+      />
+
+      {autoplayBlocked ? (
+        <Button
+          variant="festive"
+          type="button"
+          onClick={() => {
+            if (soundActivatedRef.current) handleUnmuteTap();
+            else activateInitialSound();
+          }}
+          className="absolute left-1/2 top-1/2 z-50 h-auto min-h-16 -translate-x-1/2 -translate-y-1/2 gap-2 rounded-full px-7 py-4 text-lg font-bold shadow-lg"
+        >
+          <span aria-hidden="true">▶</span>
+          Toque para o Papai Noel falar
+        </Button>
+      ) : null}
+
+      {loadFailed ? (
+        <Button
+          variant="festive"
+          className="absolute inset-x-6 top-6 z-50"
+          onClick={() => void loadCaptionsAndMedia()}
+        >
+          Tentar carregar a chamada novamente
+        </Button>
+      ) : null}
+
+      {showInitialSoundPrompt ? (
+        <Button
+          variant="ghost"
+          type="button"
+          aria-label="Toque para ouvir"
+          onClick={activateInitialSound}
+          className="chamada-sound-prompt absolute bottom-[20dvh] left-1/2 z-40 h-auto -translate-x-1/2 flex-col gap-1 rounded-full px-4 py-3 text-snow hover:bg-transparent"
+        >
+          <VolumeX className="size-14 motion-safe:animate-pulse" />
+          <span className="text-sm font-semibold">Toque para ouvir</span>
+        </Button>
+      ) : (
+        <SoundButton
+          muted={muted}
+          needsTap={needsTapToUnmute}
+          onClick={needsTapToUnmute ? handleUnmuteTap : toggleMute}
+        />
+      )}
+
+      {tapHintKey ? <TapSoundHint key={tapHintKey} muted={muted || needsTapToUnmute} /> : null}
+
+      {buffering ? (
+        <div
+          role="status"
+          aria-label="Carregando"
+          className="chamada-buffering pointer-events-none absolute inset-x-0 top-1/3 z-20 grid place-items-center"
+        >
+          <LoaderCircle className="size-10 motion-safe:animate-spin" />
+        </div>
+      ) : null}
+
+      <LiveCaptions
+        captions={media.captions}
+        vids={videoRefs}
+        activeIdxRef={activeVideoIdxRef}
+        bubbleRef={bubbleVideoRef}
+        panelRef={panelRef}
+      />
+
+      {step === "writing" ? (
+        <div
+          ref={writingBoxRef}
+          onWheel={() => {
+            userScrolledWritingRef.current = true;
+          }}
+          onTouchMove={() => {
+            userScrolledWritingRef.current = true;
+          }}
+          data-clarity-mask="true"
+          className="aged-paper chamada-fade absolute inset-x-3 bottom-3 z-20 flex h-[50dvh] flex-col overflow-y-auto rounded-sm p-5 pb-2 text-ink shadow-frame"
+        >
+          <p className="whitespace-pre-line font-script text-2xl leading-9">
+            <span className="border-r-2 border-current pr-0.5">{fullWritingText.slice(0, typedChars)}</span>
+            <span ref={typingCursorRef} aria-hidden="true" className="inline-block h-0 w-0" />
+            <span aria-hidden="true" className="opacity-0">
+              {fullWritingText.slice(typedChars)}
+            </span>
+          </p>
+          {!generatedLetter && writingStatus === "timeout" ? (
+            <div className="mt-3 text-center">
+              <p className="font-display text-lg">
+                A neve atrasou o correio do Polo Norte. {errorMsg ?? "Vamos tentar de novo?"}
+              </p>
+              <Button variant="ghost" type="button" className={`${primaryBtnCls} mt-3`} onClick={beginLetterGeneration}>
+                Tentar de novo
+              </Button>
+            </div>
+          ) : null}
+          <div className="pointer-events-none sticky bottom-0 mt-auto flex justify-center pt-4 pb-1">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-[var(--parchment)]/95 px-3.5 py-1.5 text-xs font-semibold text-ink/85 shadow-sm backdrop-blur-xs">
+              <span aria-hidden="true" className="motion-safe:animate-bounce">
+                ↕️
+              </span>
+              {writingFinished ? "Carta pronta! Role para ler tudo…" : "Deslize com o dedo para ler a carta"}
+            </span>
+          </div>
+        </div>
+      ) : null}
+
+      {step === "envelope" ? (
+        <EnvelopeScene name={firstName} image={media.clips.envelope} onOpen={openLetterView} />
+      ) : null}
+
+      {panelVisible ? (
+        <div
+          data-call-answer="true"
+          onClickCapture={(e) => {
+            const btn = (e.target as HTMLElement).closest("button");
+            if (!btn || btn.disabled) return;
+            if (btn.classList.contains("chamada-chip")) {
+              vibrate(15);
+              return;
+            }
+            vibrate(15);
+            btn.classList.add("is-selected");
+            if (!btn.dataset.confirmed) {
+              e.preventDefault();
+              e.stopPropagation();
+              btn.dataset.confirmed = "1";
+              setTimeout(() => {
+                btn.click();
+                delete btn.dataset.confirmed;
+              }, 250);
+            }
+            setTimeout(() => btn.classList.remove("is-selected"), 300);
+          }}
+          ref={panelRef}
+          style={{ bottom: keyboardOffset }}
+          className="chamada-panel absolute inset-x-0 z-30 max-h-[70dvh] overflow-y-auto p-5"
+        >
+          <div className="mx-auto max-w-[420px] space-y-5">
+            {step === "c01" ? (
+              <div className="flex flex-col gap-3.5 sm:gap-4">
+                <Button variant="ghost" type="button" className={primaryBtnCls} onClick={() => void handleStepC01()}>
+                  Sim! Estou preparando uma surpresa!
+                </Button>
+                <Button variant="ghost" type="button" className={secondaryBtnCls} onClick={() => void handleStepC01()}>
+                  Quero fazer este Natal especial!
+                </Button>
+              </div>
+            ) : null}
+
+            {step === "c01b" ? (
+              <Button
+                variant="ghost"
+                type="button"
+                className={primaryBtnCls}
+                onClick={() => void advanceWithClip("C02", "name", ["C03"])}
+              >
+                Vamos começar! 🎅
+              </Button>
+            ) : null}
+
+            {step === "name" ? (
+              <form
+                className="flex flex-col gap-3.5 sm:gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleStepName();
+                }}
+              >
+                <input
+                  id="ch-name"
+                  aria-label="Nome da criança"
+                  placeholder="Digite aqui o nome da criança..."
+                  data-clarity-mask="true"
+                  autoComplete="off"
+                  maxLength={80}
+                  value={form.name}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+                  className={fieldCls}
+                />
+                <Button variant="ghost" type="submit" className={primaryBtnCls}>
+                  Contar para o Papai Noel
+                </Button>
+              </form>
+            ) : null}
+
+            {step === "age" ? (
+              <div>
+                <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+                  {AGE_OPTIONS.map((age) => (
+                    <Button
+                      key={age}
+                      variant="ghost"
+                      type="button"
+                      className={`${secondaryBtnCls} chamada-age px-2`}
+                      onClick={() => void handleStepAge(age)}
+                    >
+                      {age}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {step === "belief" ? (
+              <div className="flex flex-col gap-3.5 sm:gap-4">
+                {[
+                  "Sim! Acredita muito!",
+                  "Sim, e ama o Papai Noel!",
+                  "Está começando a desconfiar… 😏",
+                ].map((label, idx) => (
+                  <Button
+                    key={label}
+                    variant="ghost"
+                    type="button"
+                    className={idx ? secondaryBtnCls : primaryBtnCls}
+                    onClick={() => void handleStepBelief(idx)}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            ) : null}
+
+            {step === "gift" ? (
+              <form
+                className="flex flex-col gap-3.5 sm:gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleStepGift();
+                }}
+              >
+                <div className="mt-2 flex flex-wrap gap-2.5 sm:gap-3">
+                  {GIFT_CHIPS.map((chip) => {
+                    const isOther = chip === "Outro";
+                    return (
+                      <Button
+                        key={chip}
+                        variant="ghost"
+                        type="button"
+                        className={chipCls(form.gift === chip)}
+                        onClick={() => {
+                          setForm((prev) => ({ ...prev, gift: isOther ? "" : chip }));
+                          if (isOther) document.getElementById("ch-gift")?.focus();
+                        }}
+                      >
+                        {chip}
+                      </Button>
+                    );
+                  })}
+                </div>
+                <input
+                  id="ch-gift"
+                  aria-label="O que pediu de presente?"
+                  placeholder="Digite aqui o presente pedido..."
+                  data-clarity-mask="true"
+                  maxLength={200}
+                  value={form.gift}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, gift: e.target.value }))}
+                  className={fieldCls}
+                />
+                <Button variant="ghost" type="submit" className={primaryBtnCls}>
+                  Contar para o Papai Noel
+                </Button>
+              </form>
+            ) : null}
+
+            {step === "praise" ? (
+              <form
+                className="flex flex-col gap-3.5 sm:gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleStepPraise();
+                }}
+              >
+                <div className="mt-2 flex flex-wrap gap-2.5 sm:gap-3">
+                  {PRAISE_CHIPS.map((chip) => (
+                    <Button
+                      key={chip}
+                      variant="ghost"
+                      type="button"
+                      className={chipCls(form.praise === chip)}
+                      onClick={() => setForm((prev) => ({ ...prev, praise: chip }))}
+                    >
+                      {chip}
+                    </Button>
+                  ))}
+                </div>
+                <textarea
+                  id="ch-praise"
+                  aria-label="O que fez de bonito este ano?"
+                  placeholder="Digite aqui o que ela fez de bonito este ano..."
+                  data-clarity-mask="true"
+                  rows={2}
+                  maxLength={400}
+                  value={form.praise}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, praise: e.target.value }))}
+                  className={`${fieldCls} py-3`}
+                />
+                <Button variant="ghost" type="submit" className={primaryBtnCls}>
+                  Contar para o Papai Noel
+                </Button>
+              </form>
+            ) : null}
+
+            {step === "note" ? (
+              <form
+                className="flex flex-col gap-3.5 sm:gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleStepNote(false);
+                }}
+              >
+                <div>
+                  <textarea
+                    id="ch-note"
+                    aria-label="Seu recado (opcional)"
+                    placeholder="Digite aqui seu recado carinhoso (opcional)..."
+                    data-clarity-mask="true"
+                    rows={2}
+                    maxLength={160}
+                    value={form.note}
+                    onFocus={scrollFieldIntoView}
+                    onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
+                    className={`${fieldCls} py-3`}
+                  />
+                  <p className="mt-1 text-right text-xs text-snow/70" aria-live="polite">
+                    {form.note.length}/160
+                  </p>
+                </div>
+                <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
+                  <Button variant="ghost" type="button" className={secondaryBtnCls} onClick={() => void handleStepNote(true)}>
+                    Pular
+                  </Button>
+                  <Button variant="ghost" type="submit" className={primaryBtnCls}>
+                    Enviar recado
+                  </Button>
+                </div>
+              </form>
+            ) : null}
+
+            {step === "contact" ? (
+              <form
+                className="flex flex-col gap-3.5 sm:gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleStepContact();
+                }}
+              >
+                <p className="text-center text-base font-bold leading-snug text-snow">
+                  Preencha os dados abaixo para sabermos onde enviar:
+                </p>
+                <input
+                  id="ch-cname"
+                  aria-label="Seu nome"
+                  placeholder="Digite aqui o seu nome..."
+                  data-clarity-mask="true"
+                  autoComplete="name"
+                  maxLength={120}
+                  value={form.customerName}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, customerName: e.target.value }))}
+                  className={fieldCls}
+                />
+                <input
+                  id="ch-email"
+                  aria-label="E-mail"
+                  placeholder="Digite aqui o seu melhor e-mail..."
+                  data-clarity-mask="true"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={255}
+                  value={form.email}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
+                  className={fieldCls}
+                />
+                <input
+                  id="ch-phone"
+                  aria-label={latestCfg.checkoutVariant === "B_cakto" ? "WhatsApp (opcional)" : "WhatsApp"}
+                  data-clarity-mask="true"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  value={form.phone}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, phone: formatPhoneMask(e.target.value, "+55") }))}
+                  placeholder={
+                    latestCfg.checkoutVariant === "B_cakto"
+                      ? "Digite aqui seu WhatsApp (opcional)..."
+                      : "Digite aqui seu WhatsApp: (11) 91234-5678"
+                  }
+                  className={fieldCls}
+                />
+                <p className="text-xs leading-snug opacity-80">
+                  Usaremos seu WhatsApp só para avisos sobre este pedido, como lembrete de pagamento. Para parar, é só
+                  responder SAIR.
+                </p>
+                <label className="flex items-start gap-3 text-sm">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-5 shrink-0"
+                    checked={form.consent}
+                    onChange={(e) => setForm((prev) => ({ ...prev, consent: e.target.checked }))}
+                  />
+                  <span>
+                    Sou pai, mãe ou responsável pela criança (maior de 18) e concordo com os{" "}
+                    <Link to="/termos" target="_blank" className="underline">
+                      Termos
+                    </Link>{" "}
+                    e a{" "}
+                    <Link to="/privacidade" target="_blank" className="underline">
+                      Política de Privacidade
+                    </Link>
+                    .
+                  </span>
+                </label>
+                <Button variant="ghost" type="submit" className={primaryBtnCls}>
+                  Ver a carta do Papai Noel ✉️
+                </Button>
+              </form>
+            ) : null}
+
+            {errorMsg && step !== "writing" ? (
+              <p role="alert" className="text-center text-sm font-semibold text-gold">
+                {errorMsg}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
