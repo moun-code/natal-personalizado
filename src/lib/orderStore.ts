@@ -28,6 +28,7 @@ export interface OrderRecord {
   country: string;
   dialCode: string;
   customerName: string;
+  relationship?: string;
   customerEmail: string;
   phone: string;
   whatsappOptIn: boolean;
@@ -212,6 +213,7 @@ export async function createOrder(input: {
   country?: string;
   dialCode?: string;
   customerName: string;
+  relationship?: string;
   customerEmail: string;
   phone: string;
   consent: boolean;
@@ -285,6 +287,7 @@ export async function createOrder(input: {
     country: input.country || "Brasil",
     dialCode: input.dialCode || "+55",
     customerName: input.customerName.trim(),
+    relationship: input.relationship?.trim() || "",
     customerEmail: input.customerEmail.trim(),
     phone: input.phone.trim(),
     whatsappOptIn: !!input.phone.replace(/\D/g, ""),

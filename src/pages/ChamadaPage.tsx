@@ -551,6 +551,7 @@ export function ChamadaPage() {
     praise: queryStep ? "Aprendeu a ler e cuidou do irmãozinho" : "",
     note: queryStep ? "Com muito carinho de toda a família!" : "",
     customerName: queryStep ? "Camila Silva" : "",
+    relationship: queryStep ? "Mãe" : "",
     email: queryStep ? "camila@exemplo.com" : "",
     phone: queryStep ? "(11) 99999-9999" : "",
     consent: true,
@@ -1122,6 +1123,7 @@ Papai Noel 🎅`
           note: form.note.trim(),
           beliefIndex: form.beliefIndex,
           customerName: form.customerName.trim(),
+          relationship: form.relationship.trim(),
           customerEmail: form.email.trim(),
           phone: form.phone,
           consent: true,
@@ -1143,6 +1145,10 @@ Papai Noel 🎅`
     const latestCfg = getSiteConfig();
     if (form.customerName.trim().length < 2) {
       setErrorMsg("Informe seu nome.");
+      return;
+    }
+    if (form.relationship.trim().length < 2) {
+      setErrorMsg("Informe o que você é da criança.");
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
@@ -1614,7 +1620,7 @@ Papai Noel 🎅`
               </p>
 
               <p className="mt-1 text-base font-bold text-emerald-300">
-                à vista ou em até 5x no cartão
+                à vista ou em até 4x no cartão
               </p>
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
@@ -2134,6 +2140,18 @@ Papai Noel 🎅`
                   value={form.customerName}
                   onFocus={scrollFieldIntoView}
                   onChange={(e) => setForm((prev) => ({ ...prev, customerName: e.target.value }))}
+                  className={fieldCls}
+                />
+                <input
+                  id="ch-relationship"
+                  aria-label="O que você é da criança?"
+                  placeholder="O que você é da criança? (ex: mãe, pai, tia, avó...)"
+                  data-clarity-mask="true"
+                  autoComplete="off"
+                  maxLength={60}
+                  value={form.relationship}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, relationship: e.target.value }))}
                   className={fieldCls}
                 />
                 <input

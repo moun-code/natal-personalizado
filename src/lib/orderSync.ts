@@ -37,6 +37,7 @@ export async function syncOrderToCloud(order: OrderRecord): Promise<void> {
     orderId: order.orderId,
     createdAt: new Date(order.createdAt).toISOString(),
     customerName: order.customerName,
+    relationship: order.relationship ?? "",
     customerEmail: order.customerEmail,
     phone: order.phone,
     package: order.package,

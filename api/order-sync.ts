@@ -71,6 +71,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       orderId,
       createdAt: capStr(b.createdAt, 64),
       customerName: capStr(b.customerName, 120),
+      relationship: capStr(b.relationship, 60),
       customerEmail: capStr(b.customerEmail, 255),
       phone: capStr(b.phone, 40),
       package: capStr(b.package, 30),

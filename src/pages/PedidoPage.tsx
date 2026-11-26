@@ -85,6 +85,7 @@ export function PedidoPage() {
       tone: ToneType;
     }>,
     customerName: "",
+    relationship: "",
     customerEmail: "",
     country: "Brasil",
     dialCode: "+55",
@@ -146,6 +147,7 @@ export function PedidoPage() {
       return;
     }
     if (form.customerName.trim().length < 2) errs.customerName = "Informe seu nome";
+    if (form.relationship.trim().length < 2) errs.relationship = "Informe o que você é da criança";
     if (!/^\S+@\S+\.\S+$/.test(form.customerEmail.trim())) errs.customerEmail = "E-mail inválido";
     const digits = form.phone.replace(/\D/g, "");
     if (digits.length < 8 || digits.length > 15) errs.phone = "Telefone inválido";
@@ -169,6 +171,7 @@ export function PedidoPage() {
         country: form.country,
         dialCode: form.dialCode,
         customerName: form.customerName.trim(),
+        relationship: form.relationship.trim(),
         customerEmail: form.customerEmail.trim(),
         phone: form.phone,
         consent: true,
@@ -481,6 +484,22 @@ export function PedidoPage() {
                   maxLength={120}
                 />
                 {errors.customerName ? <p className="mt-1.5 text-sm text-destructive">{errors.customerName}</p> : null}
+              </div>
+
+              <div>
+                <label htmlFor="relationship" className="block text-sm font-semibold">
+                  O que você é da criança?
+                </label>
+                <input
+                  id="relationship"
+                  type="text"
+                  className="field"
+                  placeholder="Ex: Mãe, pai, tia, avó, padrinho..."
+                  value={form.relationship}
+                  onChange={(e) => updateField("relationship", e.target.value)}
+                  maxLength={60}
+                />
+                {errors.relationship ? <p className="mt-1.5 text-sm text-destructive">{errors.relationship}</p> : null}
               </div>
 
               <div>

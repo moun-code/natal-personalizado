@@ -991,7 +991,7 @@ export function PagamentoPage() {
                     onChange={(e) => setInstallments(e.target.value)}
                     className="field mt-1"
                   >
-                    {[1, 2, 3, 4, 6, 12].map((n) => (
+                    {[1, 2, 3, 4].map((n) => (
                       <option key={n} value={String(n)}>
                         {n}x de {formatCurrencyBRL(total / n)} {n === 1 ? "(à vista)" : ""}
                       </option>
