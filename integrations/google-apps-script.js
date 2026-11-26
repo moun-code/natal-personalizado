@@ -125,7 +125,7 @@ function salvarOuAtualizarPedido(p) {
     sanitizeCell(p.behaviorNote),
     sanitizeCell(p.note),
     sanitizeCell(p.letterText),
-    Number(p.total) || 24.9,
+    Number(p.total) || 19.9,
     "",
     "NÃO",
   ];

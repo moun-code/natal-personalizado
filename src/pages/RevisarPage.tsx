@@ -46,7 +46,7 @@ export function RevisarPage() {
 
   const currentChild = order?.children.find((c) => c.id === activeChildId) ?? order?.children[0];
   const firstName = currentChild?.childName.split(" ")[0] ?? "";
-  const total = order ? computeOrderTotal(order) : 24.9;
+  const total = order ? computeOrderTotal(order) : 19.9;
 
   useEffect(() => {
     if (order) {
