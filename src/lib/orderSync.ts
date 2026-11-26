@@ -13,10 +13,18 @@ export function buildCaktoCheckoutUrl(baseUrl: string, order: OrderRecord): stri
 
   const sep = safeBase.includes("?") ? "&" : "?";
   const phoneDigits = (order.phone || "").replace(/\D/g, "");
+  const normalizedPhone =
+    phoneDigits && !phoneDigits.startsWith("55") && (phoneDigits.length === 10 || phoneDigits.length === 11)
+      ? `55${phoneDigits}`
+      : phoneDigits;
   const params = new URLSearchParams();
-  if (order.customerEmail) params.set("email", order.customerEmail);
-  if (order.customerName) params.set("name", order.customerName);
-  if (phoneDigits) params.set("phone", phoneDigits);
+  if (order.customerName) params.set("name", order.customerName.trim());
+  if (order.customerEmail) {
+    const cleanEmail = order.customerEmail.trim();
+    params.set("email", cleanEmail);
+    params.set("confirmEmail", cleanEmail);
+  }
+  if (normalizedPhone) params.set("phone", normalizedPhone);
   params.set("sck", order.orderId);
   params.set("src", order.orderId);
   params.set("ref", order.orderId);
