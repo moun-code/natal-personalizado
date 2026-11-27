@@ -1180,6 +1180,7 @@ Papai Noel 🎅`
     await playClip("C10", { next: ["C11"] });
     c11StateRef.current = { done: false, deadline: null, at: Date.now() };
     sealStartedRef.current = false;
+    skippedToLetterRef.current = false;
     setStep("writing");
   };
 
@@ -1273,7 +1274,7 @@ Papai Noel 🎅`
 
       pos = reducedMotion
         ? targetStr.length
-        : Math.min(targetStr.length, pos + ((now - lastTick) / 1000) * (pos < prefixLen ? 18 : 35));
+        : Math.min(targetStr.length, pos + ((now - lastTick) / 1000) * (pos < prefixLen ? 75 : 115));
       lastTick = now;
       setTypedChars(Math.floor(pos));
 
@@ -1285,7 +1286,7 @@ Papai Noel 🎅`
       const vidDuration = c11Vid && Number.isFinite(c11Vid.duration) && c11Vid.duration > 0 ? c11Vid.duration : 10.08;
       const tailDuration = Math.max(3, vidDuration - 5);
       const remainingChars = Math.max(0, targetStr.length - pos);
-      const remainingWriteSec = remainingChars / 35;
+      const remainingWriteSec = remainingChars / 115;
 
       // Libera o vídeo para ir até o fim quando a escrita da carta estiver quase acabando
       if (loopReleasedAt === null && isDone && remainingWriteSec <= tailDuration) {
@@ -1350,7 +1351,7 @@ Papai Noel 🎅`
           writingDoneAtRef.current = now;
           setWritingFinished(true);
         }
-        if (now - writingDoneAtRef.current >= 5000) {
+        if (now - writingDoneAtRef.current >= 2000) {
           sealStartedRef.current = true;
           window.clearInterval(interval);
           void runSealAndSleigh();
@@ -1386,6 +1387,22 @@ Papai Noel 🎅`
     if (mediaRef.current.clips.C14) {
       setPlayC14Bubble(true);
     }
+  };
+
+  const handleSkipScene = () => {
+    skippedToLetterRef.current = true;
+    sealStartedRef.current = true;
+    if (!generatedLetter) {
+      const candidate = earlyDraft
+        ? greetingPrefix + stripDuplicateGreeting(earlyDraft)
+        : fullWritingText;
+      if (candidate.trim().length > greetingPrefix.trim().length) {
+        setGeneratedLetter(candidate);
+      } else {
+        beginLetterGeneration();
+      }
+    }
+    openLetterView();
   };
 
   // Play floating C14 circular video bubble on letter screen
@@ -1844,41 +1861,66 @@ Papai Noel 🎅`
 
       {step === "writing" ? (
         <div
-          ref={writingBoxRef}
-          onWheel={() => {
-            userScrolledWritingRef.current = true;
-          }}
-          onTouchMove={() => {
-            userScrolledWritingRef.current = true;
-          }}
           data-clarity-mask="true"
-          className="aged-paper chamada-fade absolute inset-x-3 bottom-3 z-20 flex h-[50dvh] flex-col overflow-y-auto rounded-sm p-5 pb-2 text-ink shadow-frame"
+          className="aged-paper chamada-fade absolute inset-x-3 bottom-3 z-20 flex h-[50dvh] flex-col overflow-hidden rounded-sm text-ink shadow-frame"
         >
-          <p className="whitespace-pre-line font-script text-2xl leading-9">
-            <span className="border-r-2 border-current pr-0.5">{fullWritingText.slice(0, typedChars)}</span>
-            <span ref={typingCursorRef} aria-hidden="true" className="inline-block h-0 w-0" />
-            <span aria-hidden="true" className="opacity-0">
-              {fullWritingText.slice(typedChars)}
-            </span>
-          </p>
-          {!generatedLetter && writingStatus === "timeout" ? (
-            <div className="mt-3 text-center">
-              <p className="font-display text-lg">
-                A neve atrasou o correio do Polo Norte. {errorMsg ?? "Vamos tentar de novo?"}
-              </p>
-              <Button variant="ghost" type="button" className={`${primaryBtnCls} mt-3`} onClick={beginLetterGeneration}>
-                Tentar de novo
-              </Button>
-            </div>
-          ) : null}
-          <div className="pointer-events-none sticky bottom-0 mt-auto flex justify-center pt-4 pb-1">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/15 bg-[var(--parchment)]/95 px-3.5 py-1.5 text-xs font-semibold text-ink/85 shadow-sm backdrop-blur-xs">
+          <div
+            ref={writingBoxRef}
+            onWheel={() => {
+              userScrolledWritingRef.current = true;
+            }}
+            onTouchMove={() => {
+              userScrolledWritingRef.current = true;
+            }}
+            className="relative flex-1 overflow-y-auto p-5 pb-3"
+          >
+            <p className="whitespace-pre-line font-script text-2xl leading-9">
+              <span className="border-r-2 border-current pr-0.5">{fullWritingText.slice(0, typedChars)}</span>
+              <span ref={typingCursorRef} aria-hidden="true" className="inline-block h-0 w-0" />
+              <span aria-hidden="true" className="opacity-0">
+                {fullWritingText.slice(typedChars)}
+              </span>
+            </p>
+            {!generatedLetter && writingStatus === "timeout" ? (
+              <div className="mt-3 text-center">
+                <p className="font-display text-lg">
+                  A neve atrasou o correio do Polo Norte. {errorMsg ?? "Vamos tentar de novo?"}
+                </p>
+                <Button variant="ghost" type="button" className={`${primaryBtnCls} mt-3`} onClick={beginLetterGeneration}>
+                  Tentar de novo
+                </Button>
+              </div>
+            ) : null}
+          </div>
+          <div className="flex items-center justify-between gap-2 border-t border-ink/15 bg-[var(--parchment)]/95 px-3.5 py-2.5 backdrop-blur-xs">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink/80">
               <span aria-hidden="true" className="motion-safe:animate-bounce">
                 ↕️
               </span>
-              {writingFinished ? "Carta pronta! Role para ler tudo…" : "Deslize com o dedo para ler a carta"}
+              {writingFinished ? "Carta pronta! Role para ler tudo…" : "Deslize para acompanhar a carta"}
             </span>
+            <button
+              type="button"
+              onClick={handleSkipScene}
+              className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-brand px-4 py-1.5 text-xs font-bold text-snow shadow-sm transition hover:brightness-110 active:scale-95"
+            >
+              <span>Pular cena</span>
+              <span aria-hidden="true">⏭️</span>
+            </button>
           </div>
+        </div>
+      ) : null}
+
+      {step === "seal" || step === "sleigh" ? (
+        <div className=" absolute right-4 bottom-6 z-30">
+          <button
+            type="button"
+            onClick={handleSkipScene}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gold/50 bg-night-deep/85 px-4 py-2 text-xs font-bold text-snow shadow-lg backdrop-blur-xs transition hover:bg-night-deep active:scale-95"
+          >
+            <span>Pular cena</span>
+            <span aria-hidden="true">⏭️</span>
+          </button>
         </div>
       ) : null}
 

@@ -104,6 +104,20 @@ export function CriandoPage() {
           <p className="mt-4 text-xs text-snow/60">
             Isso leva poucos instantes. Pode deixar esta página aberta.
           </p>
+          {order ? (
+            <div className="mt-5 flex justify-center">
+              <button
+                type="button"
+                onClick={() =>
+                  navigate(isPaid ? `/video/${order.orderId}` : `/revisar/${order.orderId}`, { replace: true })
+                }
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gold/50 bg-night-deep/80 px-4 py-2 text-xs font-bold text-snow shadow-md backdrop-blur-xs transition hover:bg-night-deep active:scale-95"
+              >
+                <span>Pular etapa</span>
+                <span aria-hidden="true">⏭️</span>
+              </button>
+            </div>
+          ) : null}
         </div>
 
         {!order ? (
