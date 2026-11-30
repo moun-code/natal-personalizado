@@ -73,6 +73,29 @@ const COLUNAS_LOG_WEBHOOKS = [
   "JSON Completo",   // 7 (idx 6)
 ];
 
+/**
+ * ▶ CLIQUE EM "EXECUTAR" NESTA FUNÇÃO NO APPS SCRIPT PARA CRIAR/ATUALIZAR
+ * IMEDIATAMENTE TODAS AS ABAS ("Pedidos", "Order Bumps" E "Log Webhooks")
+ * E AS NOVAS COLUNAS NA SUA PLANILHA!
+ */
+function inicializarPlanilha() {
+  const mainSheet = getOrCreateSheet();
+  const bumpsSheet = getOrCreateOrderBumpsSheet();
+  const logsSheet = getOrCreateLogWebhooksSheet();
+  reconciliarOrderBumpsComPedidos();
+  return {
+    ok: true,
+    abas: [mainSheet.getName(), bumpsSheet.getName(), logsSheet.getName()],
+    totalColunasPrincipal: COLUNAS.length,
+  };
+}
+
+function onOpen() {
+  try {
+    inicializarPlanilha();
+  } catch (e) {}
+}
+
 // Impede injeção de fórmulas (=, +, -, @) nas células do Google Sheets
 function sanitizeCell(val) {
   const s = String(val === undefined || val === null ? "" : val).trim();
@@ -120,9 +143,23 @@ function normalizePhoneKey(raw) {
   return digits;
 }
 
-function ensureSheetWithHeaders(sheetName, headers) {
+function ensureSheetWithHeaders(sheetName, headers, isMainSheet) {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(sheetName);
+  // Se for a aba principal e o usuário tiver renomeado a aba, procura a aba que já tem "Order ID" na coluna B
+  if (!sheet && isMainSheet) {
+    const allSheets = ss.getSheets();
+    for (let s = 0; s < allSheets.length; s++) {
+      const candidate = allSheets[s];
+      if (candidate.getLastRow() >= 1 && candidate.getLastColumn() >= 2) {
+        const b1 = String(candidate.getRange(1, 2).getValue() || "").trim();
+        if (b1 === "Order ID") {
+          sheet = candidate;
+          break;
+        }
+      }
+    }
+  }
   if (!sheet) {
     sheet = ss.insertSheet(sheetName);
   }
@@ -134,34 +171,32 @@ function ensureSheetWithHeaders(sheetName, headers) {
     // Garante que novas colunas adicionadas ao final apareçam no cabeçalho sem apagar nada
     const currentLastCol = Math.max(sheet.getLastColumn(), headers.length);
     const headerRow = sheet.getRange(1, 1, 1, currentLastCol).getValues()[0];
-    let updatedHeader = false;
     for (let i = 0; i < headers.length; i++) {
-      if (!String(headerRow[i] || "").trim()) {
+      const existingHeader = String(headerRow[i] || "").trim();
+      if (!existingHeader) {
         sheet.getRange(1, i + 1).setValue(headers[i]).setFontWeight("bold");
-        updatedHeader = true;
       }
     }
-    if (updatedHeader) {
-      sheet.setFrozenRows(1);
-    }
+    sheet.setFrozenRows(1);
   }
   return sheet;
 }
 
 function getOrCreateSheet() {
-  return ensureSheetWithHeaders(NOME_DA_ABA, COLUNAS);
+  return ensureSheetWithHeaders(NOME_DA_ABA, COLUNAS, true);
 }
 
 function getOrCreateOrderBumpsSheet() {
-  return ensureSheetWithHeaders(NOME_ABA_ORDER_BUMPS, COLUNAS_ORDER_BUMPS);
+  return ensureSheetWithHeaders(NOME_ABA_ORDER_BUMPS, COLUNAS_ORDER_BUMPS, false);
 }
 
 function getOrCreateLogWebhooksSheet() {
-  return ensureSheetWithHeaders(NOME_ABA_LOG_WEBHOOKS, COLUNAS_LOG_WEBHOOKS);
+  return ensureSheetWithHeaders(NOME_ABA_LOG_WEBHOOKS, COLUNAS_LOG_WEBHOOKS, false);
 }
 
 function doGet() {
-  return ContentService.createTextOutput(JSON.stringify({ ok: true })).setMimeType(
+  const status = inicializarPlanilha();
+  return ContentService.createTextOutput(JSON.stringify(status)).setMimeType(
     ContentService.MimeType.JSON
   );
 }
