@@ -66,18 +66,22 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     }
 
     // Força source: "site_order" no servidor — impossibilita enviar status "paid" pelo navegador!
+    const noteSenderVal = capStr(b.noteSender || b.relationship, 80);
     const safePayload = {
       source: "site_order",
       orderId,
       createdAt: capStr(b.createdAt, 64),
       customerName: capStr(b.customerName, 120),
-      relationship: capStr(b.relationship, 60),
+      relationship: noteSenderVal,
+      noteSender: noteSenderVal,
       customerEmail: capStr(b.customerEmail, 255),
       phone: capStr(b.phone, 40),
       package: capStr(b.package, 30),
       total: typeof b.total === "number" && Number.isFinite(b.total) ? b.total : 24.9,
       childName: capStr(b.childName, 80),
       childAge: typeof b.childAge === "number" ? b.childAge : capStr(b.childAge, 10),
+      childGender: capStr(b.childGender, 20),
+      childLetter: capStr(b.childLetter, 2500),
       giftWish: capStr(b.giftWish, 200),
       behaviorNote: capStr(b.behaviorNote, 500),
       note: capStr(b.note, 200),

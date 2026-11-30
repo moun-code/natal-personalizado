@@ -6,12 +6,17 @@ export type ToneType = "Carinhoso" | "Engraçado" | "Motivacional";
 export type PackageType = "video" | "magico" | "completo";
 export type BumpKey = "certificate" | "christmas_call" | "audio" | "extra_child" | "print_kit";
 
+export type ChildGender = "Menino" | "Menina";
+
 export interface ChildOrderProfile {
   id: string;
   childName: string;
   childAge: number;
+  childGender?: ChildGender | "";
+  childLetter?: string;
   giftWish: string;
   behaviorNote: string;
+  noteSender?: string;
   note?: string;
   tone: ToneType;
   scriptText: string;
@@ -197,8 +202,11 @@ export function computeOrderTotal(order: OrderRecord): number {
 export async function createOrder(input: {
   childName: string;
   childAge: number;
+  childGender?: ChildGender | "";
+  childLetter?: string;
   giftWish: string;
   behaviorNote: string;
+  noteSender?: string;
   note?: string;
   tone?: ToneType;
   beliefIndex?: number;
@@ -222,13 +230,17 @@ export async function createOrder(input: {
 }): Promise<OrderRecord> {
   const orderId = uuid();
   const accessToken = uuid();
+  const resolvedNoteSender = (input.noteSender ?? input.relationship ?? "").trim();
   const mainLetter =
     input.preGeneratedLetter ||
     (await generateSantaLetter({
       childName: input.childName,
       childAge: input.childAge,
+      childGender: input.childGender,
+      childLetter: input.childLetter,
       giftWish: input.giftWish,
       behaviorNote: input.behaviorNote,
+      noteSender: resolvedNoteSender,
       note: input.note,
       tone: input.tone || "Carinhoso",
       beliefIndex: input.beliefIndex,
@@ -240,8 +252,11 @@ export async function createOrder(input: {
       id: uuid(),
       childName: input.childName.trim(),
       childAge: input.childAge,
+      childGender: input.childGender || "",
+      childLetter: input.childLetter?.trim() || "",
       giftWish: input.giftWish.trim(),
       behaviorNote: input.behaviorNote.trim(),
+      noteSender: resolvedNoteSender,
       note: input.note?.trim(),
       tone: input.tone || "Carinhoso",
       scriptText: mainLetter,
@@ -472,6 +487,22 @@ export function formatPhoneMask(raw: string, dial = "+55"): string {
     return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
   }
   return digits.replace(/(\d{3})(?=\d)/g, "$1 ").trim();
+}
+
+export function isValidWhatsappPhone(raw: string, dial = "+55"): boolean {
+  let digits = raw.replace(/\D/g, "");
+  if (dial === "+55") {
+    if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) {
+      digits = digits.slice(2);
+    }
+    if (digits.length !== 10 && digits.length !== 11) return false;
+    if (/^(\d)\1+$/.test(digits)) return false;
+    const ddd = parseInt(digits.slice(0, 2), 10);
+    if (ddd < 11 || ddd > 99) return false;
+    if (digits.length === 11 && digits[2] !== "9") return false;
+    return true;
+  }
+  return digits.length >= 8 && digits.length <= 15 && !/^(\d)\1+$/.test(digits);
 }
 
 export function formatCpfMask(raw: string): string {

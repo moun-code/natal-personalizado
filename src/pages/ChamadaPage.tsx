@@ -18,10 +18,12 @@ import {
   stripDuplicateGreeting,
 } from "@/lib/letterGenerator";
 import {
+  ChildGender,
   computeOrderTotal,
   createOrder,
   formatPhoneMask,
   getOrderOrDefault,
+  isValidWhatsappPhone,
   OrderRecord,
 } from "@/lib/orderStore";
 import { buildCaktoCheckoutUrl, syncOrderToCloud } from "@/lib/orderSync";
@@ -545,13 +547,16 @@ export function ChamadaPage() {
 
   const [form, setForm] = useState(() => ({
     name: queryStep ? "Helena" : "",
+    childGender: (queryStep ? "Menina" : "") as ChildGender | "",
     age: queryStep ? "6" : "",
     beliefIndex: 0,
     gift: queryStep ? "Bicicleta rosa" : "",
     praise: queryStep ? "Aprendeu a ler e cuidou do irmãozinho" : "",
+    childLetter: "",
+    noteSender: queryStep ? "Mamãe" : "",
     note: queryStep ? "Com muito carinho de toda a família!" : "",
     customerName: queryStep ? "Camila Silva" : "",
-    relationship: queryStep ? "Mãe" : "",
+    relationship: queryStep ? "Mamãe" : "",
     email: queryStep ? "camila@exemplo.com" : "",
     phone: queryStep ? "(11) 99999-9999" : "",
     consent: true,
@@ -1030,6 +1035,10 @@ Papai Noel 🎅`
       setErrorMsg("Escreva o nome da criança.");
       return;
     }
+    if (!form.childGender) {
+      setErrorMsg("Selecione o gênero da criança (Menino ou Menina).");
+      return;
+    }
     setErrorMsg(null);
     await advanceWithClip("C03", "age", ["C04"]);
   };
@@ -1061,6 +1070,8 @@ Papai Noel 🎅`
     void generateSantaLetter({
       childName: form.name.trim(),
       childAge: parseInt(form.age, 10) || 6,
+      childGender: form.childGender,
+      childLetter: form.childLetter.trim(),
       giftWish: form.gift.trim(),
       behaviorNote: praiseVal.trim(),
       beliefIndex: form.beliefIndex,
@@ -1107,23 +1118,30 @@ Papai Noel 🎅`
     setWritingStatus("waiting");
     void (async () => {
       try {
+        const sender = (form.noteSender || form.relationship).trim();
         const letter = await generateSantaLetter({
           childName: form.name.trim(),
           childAge: parseInt(form.age, 10) || 6,
+          childGender: form.childGender,
+          childLetter: form.childLetter.trim(),
           giftWish: form.gift.trim(),
           behaviorNote: form.praise.trim(),
+          noteSender: sender,
           note: form.note.trim(),
           beliefIndex: form.beliefIndex,
         });
         const order = await createOrder({
           childName: form.name.trim(),
           childAge: parseInt(form.age, 10) || 6,
+          childGender: form.childGender,
+          childLetter: form.childLetter.trim(),
           giftWish: form.gift.trim(),
           behaviorNote: form.praise.trim(),
+          noteSender: sender,
           note: form.note.trim(),
           beliefIndex: form.beliefIndex,
           customerName: form.customerName.trim(),
-          relationship: form.relationship.trim(),
+          relationship: sender,
           customerEmail: form.email.trim(),
           phone: form.phone,
           consent: true,
@@ -1142,22 +1160,25 @@ Papai Noel 🎅`
   };
 
   const handleStepContact = async () => {
-    const latestCfg = getSiteConfig();
+    if (!form.childGender) {
+      setErrorMsg("Selecione o gênero da criança (Menino ou Menina).");
+      return;
+    }
     if (form.customerName.trim().length < 2) {
       setErrorMsg("Informe seu nome.");
       return;
     }
-    if (form.relationship.trim().length < 2) {
-      setErrorMsg("Informe o que você é da criança.");
+    const sender = (form.noteSender || form.relationship).trim();
+    if (sender.length < 2) {
+      setErrorMsg("Informe quem manda o recado (ex.: Mamãe, Papai, Vovó Ana).");
       return;
     }
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
       setErrorMsg("Confira o e-mail.");
       return;
     }
-    const phoneDigits = form.phone.replace(/\D/g, "");
-    if ((latestCfg.checkoutVariant !== "B_cakto" || phoneDigits.length > 0) && phoneDigits.length < 10) {
-      setErrorMsg("Confira o WhatsApp com DDD.");
+    if (!isValidWhatsappPhone(form.phone, "+55")) {
+      setErrorMsg("Informe um WhatsApp válido com DDD (ex: 11 91234-5678).");
       return;
     }
     if (!form.consent) {
@@ -1184,7 +1205,7 @@ Papai Noel 🎅`
     setStep("writing");
   };
 
-  const greetingPrefix = getGreetingPrefix(form.name);
+  const greetingPrefix = getGreetingPrefix(form.name, form.childGender);
   const fullWritingText = generatedLetter
     ? greetingPrefix + stripDuplicateGreeting(generatedLetter)
     : greetingPrefix + (earlyDraft ? stripDuplicateGreeting(earlyDraft) : "");
@@ -1439,13 +1460,18 @@ Papai Noel 🎅`
 
     try {
       if (!order) {
+        const sender = (form.noteSender || form.relationship).trim() || "Família";
         order = await createOrder({
           childName: form.name.trim() || "Criança",
           childAge: parseInt(form.age, 10) || 6,
+          childGender: form.childGender || "Menina",
+          childLetter: form.childLetter.trim(),
           giftWish: form.gift.trim() || "Presente especial",
           behaviorNote: form.praise.trim() || "Espalhou alegria o ano inteiro",
+          noteSender: sender,
           note: form.note.trim(),
           customerName: form.customerName.trim() || "Responsável",
+          relationship: sender,
           customerEmail: form.email.trim() || "contato@exemplo.com",
           phone: form.phone,
           consent: true,
@@ -1998,6 +2024,31 @@ Papai Noel 🎅`
                   onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
                   className={fieldCls}
                 />
+                <div>
+                  <p className="mb-2 text-center text-xs font-bold tracking-wider text-snow/90 uppercase">
+                    Gênero da Criança *
+                  </p>
+                  <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Gênero da Criança">
+                    {(["Menino", "Menina"] as const).map((g) => {
+                      const selected = form.childGender === g;
+                      return (
+                        <Button
+                          key={g}
+                          variant="ghost"
+                          type="button"
+                          aria-pressed={selected}
+                          className={`chamada-chip ${selected ? primaryBtnCls : secondaryBtnCls} min-h-12 text-base`}
+                          onClick={() => {
+                            setForm((prev) => ({ ...prev, childGender: g }));
+                            setErrorMsg(null);
+                          }}
+                        >
+                          <span>{g === "Menino" ? "👦 Menino" : "👧 Menina"}</span>
+                        </Button>
+                      );
+                    })}
+                  </div>
+                </div>
                 <Button variant="ghost" type="submit" className={primaryBtnCls}>
                   Contar para o Papai Noel
                 </Button>
@@ -2133,10 +2184,28 @@ Papai Noel 🎅`
                   void handleStepNote(false);
                 }}
               >
+                <input
+                  id="ch-note-sender"
+                  aria-label="Quem Manda o Recado"
+                  placeholder="Quem manda o recado? (ex.: Mamãe, Papai, Vovó Ana)"
+                  data-clarity-mask="true"
+                  autoComplete="off"
+                  maxLength={80}
+                  value={form.noteSender}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      noteSender: e.target.value,
+                      relationship: e.target.value,
+                    }))
+                  }
+                  className={fieldCls}
+                />
                 <div>
                   <textarea
                     id="ch-note"
-                    aria-label="Seu recado (opcional)"
+                    aria-label="Recado (mensagem)"
                     placeholder="Digite aqui seu recado carinhoso (opcional)..."
                     data-clarity-mask="true"
                     rows={2}
@@ -2150,6 +2219,18 @@ Papai Noel 🎅`
                     {form.note.length}/160
                   </p>
                 </div>
+                <textarea
+                  id="ch-child-letter"
+                  aria-label="Cartinha da Criança"
+                  placeholder="Cartinha da Criança: texto que a criança escreveu para o Papai Noel (opcional)..."
+                  data-clarity-mask="true"
+                  rows={2}
+                  maxLength={2000}
+                  value={form.childLetter}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, childLetter: e.target.value }))}
+                  className={`${fieldCls} py-3`}
+                />
                 <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
                   <Button variant="ghost" type="button" className={secondaryBtnCls} onClick={() => void handleStepNote(true)}>
                     Pular
@@ -2172,6 +2253,33 @@ Papai Noel 🎅`
                 <p className="text-center text-base font-bold leading-snug text-snow">
                   Preencha os dados abaixo para sabermos onde enviar:
                 </p>
+                {!form.childGender ? (
+                  <div>
+                    <p className="mb-1.5 text-center text-xs font-bold tracking-wider text-snow/90 uppercase">
+                      Gênero da Criança *
+                    </p>
+                    <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Gênero da Criança">
+                      {(["Menino", "Menina"] as const).map((g) => {
+                        const selected = form.childGender === g;
+                        return (
+                          <Button
+                            key={g}
+                            variant="ghost"
+                            type="button"
+                            aria-pressed={selected}
+                            className={`chamada-chip ${selected ? primaryBtnCls : secondaryBtnCls} min-h-11 text-sm`}
+                            onClick={() => {
+                              setForm((prev) => ({ ...prev, childGender: g }));
+                              setErrorMsg(null);
+                            }}
+                          >
+                            <span>{g === "Menino" ? "👦 Menino" : "👧 Menina"}</span>
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : null}
                 <input
                   id="ch-cname"
                   aria-label="Seu nome"
@@ -2186,15 +2294,33 @@ Papai Noel 🎅`
                 />
                 <input
                   id="ch-relationship"
-                  aria-label="O que você é da criança?"
-                  placeholder="O que você é da criança? (ex: mãe, pai, tia, avó...)"
+                  aria-label="Quem Manda o Recado"
+                  placeholder="Quem manda o recado? (ex.: Mamãe, Papai, Vovó Ana)"
                   data-clarity-mask="true"
                   autoComplete="off"
-                  maxLength={60}
-                  value={form.relationship}
+                  maxLength={80}
+                  value={form.noteSender || form.relationship}
                   onFocus={scrollFieldIntoView}
-                  onChange={(e) => setForm((prev) => ({ ...prev, relationship: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      noteSender: e.target.value,
+                      relationship: e.target.value,
+                    }))
+                  }
                   className={fieldCls}
+                />
+                <textarea
+                  id="ch-contact-child-letter"
+                  aria-label="Cartinha da Criança"
+                  placeholder="Cartinha da Criança: texto que a criança escreveu para o Papai Noel (opcional)..."
+                  data-clarity-mask="true"
+                  rows={2}
+                  maxLength={2000}
+                  value={form.childLetter}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, childLetter: e.target.value }))}
+                  className={`${fieldCls} py-2.5`}
                 />
                 <input
                   id="ch-email"
@@ -2212,7 +2338,7 @@ Papai Noel 🎅`
                 />
                 <input
                   id="ch-phone"
-                  aria-label={latestCfg.checkoutVariant === "B_cakto" ? "WhatsApp (opcional)" : "WhatsApp"}
+                  aria-label="WhatsApp com DDD"
                   data-clarity-mask="true"
                   type="tel"
                   inputMode="tel"
@@ -2220,11 +2346,7 @@ Papai Noel 🎅`
                   value={form.phone}
                   onFocus={scrollFieldIntoView}
                   onChange={(e) => setForm((prev) => ({ ...prev, phone: formatPhoneMask(e.target.value, "+55") }))}
-                  placeholder={
-                    latestCfg.checkoutVariant === "B_cakto"
-                      ? "Digite aqui seu WhatsApp (opcional)..."
-                      : "Digite aqui seu WhatsApp: (11) 91234-5678"
-                  }
+                  placeholder="Digite seu WhatsApp com DDD: (11) 91234-5678"
                   className={fieldCls}
                 />
                 <p className="text-xs leading-snug opacity-80">

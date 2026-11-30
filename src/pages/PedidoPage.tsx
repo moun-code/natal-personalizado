@@ -6,7 +6,8 @@ import { formatCurrencyBRL, getSiteConfig } from "@/config/siteConfig";
 import { Snowfall } from "@/components/Snowfall";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { FREE_LETTER_BADGE } from "@/components/TrustFaq";
-import { createOrder, formatPhoneMask, ToneType } from "@/lib/orderStore";
+import { ChildGender, createOrder, formatPhoneMask, isValidWhatsappPhone, ToneType } from "@/lib/orderStore";
+import { syncOrderToCloud } from "@/lib/orderSync";
 import { trackLead, trackViewContent } from "@/lib/tracking";
 
 const TONES: ToneType[] = ["Carinhoso", "Engraçado", "Motivacional"];
@@ -73,8 +74,12 @@ export function PedidoPage() {
   const [form, setForm] = useState({
     childName: "",
     childAge: "",
+    childGender: "" as ChildGender | "",
+    childLetter: "",
     giftWish: "",
     behaviorNote: "",
+    noteSender: "",
+    note: "",
     tone: "Carinhoso" as ToneType,
     language: "pt-BR",
     extraChildren: [] as Array<{
@@ -109,6 +114,7 @@ export function PedidoPage() {
     if (form.childName.trim().length < 2) errs.childName = "Informe o nome da criança";
     const ageNum = Number(form.childAge);
     if (!ageNum || ageNum < 1 || ageNum > 17) errs.childAge = "Informe a idade (1 a 17)";
+    if (!form.childGender) errs.childGender = "Selecione o gênero da criança (Menino ou Menina)";
     if (form.giftWish.trim().length < 2) errs.giftWish = "Conte qual presente ela pediu";
     if (form.behaviorNote.trim().length < 5) errs.behaviorNote = "Conte algo especial que ela fez";
     if (
@@ -147,10 +153,12 @@ export function PedidoPage() {
       return;
     }
     if (form.customerName.trim().length < 2) errs.customerName = "Informe seu nome";
-    if (form.relationship.trim().length < 2) errs.relationship = "Informe o que você é da criança";
+    const sender = (form.noteSender || form.relationship).trim();
+    if (sender.length < 2) errs.relationship = "Informe quem manda o recado (ex.: Mamãe, Papai, Vovó Ana)";
     if (!/^\S+@\S+\.\S+$/.test(form.customerEmail.trim())) errs.customerEmail = "E-mail inválido";
-    const digits = form.phone.replace(/\D/g, "");
-    if (digits.length < 8 || digits.length > 15) errs.phone = "Telefone inválido";
+    if (!isValidWhatsappPhone(form.phone, form.dialCode)) {
+      errs.phone = "Informe um WhatsApp válido com DDD (ex: 11 91234-5678)";
+    }
     if (!form.consent) errs.consent = "Para continuar, aceite a Política de Privacidade e os Termos";
 
     if (Object.keys(errs).length > 0) {
@@ -163,20 +171,25 @@ export function PedidoPage() {
       const order = await createOrder({
         childName: form.childName.trim(),
         childAge: Number(form.childAge),
+        childGender: form.childGender,
+        childLetter: form.childLetter.trim(),
         giftWish: form.giftWish.trim(),
         behaviorNote: form.behaviorNote.trim(),
+        noteSender: sender,
+        note: form.note.trim(),
         tone: form.tone,
         extraChildren: form.extraChildren,
         language: form.language,
         country: form.country,
         dialCode: form.dialCode,
         customerName: form.customerName.trim(),
-        relationship: form.relationship.trim(),
+        relationship: sender,
         customerEmail: form.customerEmail.trim(),
         phone: form.phone,
         consent: true,
         autoApprove: false,
       });
+      void syncOrderToCloud(order);
       trackLead({
         content_name: "Pedido Direto — Carta Papai Noel",
         value: cfg.prices.video,
@@ -245,6 +258,31 @@ export function PedidoPage() {
                 />{" "}
                 anos.
               </p>
+              <div>
+                <label className="block font-body text-sm font-semibold text-ink">
+                  Gênero da Criança *
+                </label>
+                <div className="mt-2 grid grid-cols-2 gap-3 font-body">
+                  {(["Menino", "Menina"] as const).map((g) => (
+                    <label key={g} className="cursor-pointer">
+                      <input
+                        type="radio"
+                        name="childGender"
+                        value={g}
+                        checked={form.childGender === g}
+                        onChange={() => updateField("childGender", g)}
+                        className="peer sr-only"
+                      />
+                      <span className="flex items-center justify-center gap-2 rounded-xl border border-brand/25 p-3 text-sm font-semibold transition peer-checked:border-wax peer-checked:bg-wax/10">
+                        <span>{g === "Menino" ? "👦 Menino" : "👧 Menina"}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+                {errors.childGender ? (
+                  <span className="mt-1 block font-body text-sm leading-5 text-destructive">{errors.childGender}</span>
+                ) : null}
+              </div>
               <p>
                 Este ano ela pediu{" "}
                 <InlineBlank
@@ -271,6 +309,53 @@ export function PedidoPage() {
                 {errors.behaviorNote ? (
                   <span className="block font-body text-sm leading-5 text-destructive">{errors.behaviorNote}</span>
                 ) : null}
+              </div>
+              <div>
+                <label htmlFor="childLetter" className="block font-body text-sm font-semibold text-ink">
+                  Cartinha da Criança (texto que a criança escreveu para o Papai Noel)
+                </label>
+                <textarea
+                  id="childLetter"
+                  rows={3}
+                  maxLength={2000}
+                  value={form.childLetter}
+                  onChange={(e) => updateField("childLetter", e.target.value)}
+                  className="letter-blank mt-1 block w-full resize-none leading-[2.2rem]"
+                  placeholder="Se a criança escreveu uma cartinha para o Papai Noel, digite ou cole o texto aqui…"
+                />
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="noteSender" className="block font-body text-sm font-semibold text-ink">
+                    Quem Manda o Recado
+                  </label>
+                  <input
+                    id="noteSender"
+                    type="text"
+                    maxLength={80}
+                    value={form.noteSender}
+                    onChange={(e) => {
+                      updateField("noteSender", e.target.value);
+                      updateField("relationship", e.target.value);
+                    }}
+                    className="letter-blank mt-1 block w-full"
+                    placeholder="Ex.: Mamãe, Papai, Vovó Ana..."
+                  />
+                </div>
+                <div>
+                  <label htmlFor="note" className="block font-body text-sm font-semibold text-ink">
+                    Recado (apenas a mensagem)
+                  </label>
+                  <input
+                    id="note"
+                    type="text"
+                    maxLength={200}
+                    value={form.note}
+                    onChange={(e) => updateField("note", e.target.value)}
+                    className="letter-blank mt-1 block w-full"
+                    placeholder="Digite aqui a mensagem carinhosa..."
+                  />
+                </div>
               </div>
             </div>
 
@@ -488,16 +573,19 @@ export function PedidoPage() {
 
               <div>
                 <label htmlFor="relationship" className="block text-sm font-semibold">
-                  O que você é da criança?
+                  Quem Manda o Recado (o que você é da criança?)
                 </label>
                 <input
                   id="relationship"
                   type="text"
                   className="field"
-                  placeholder="Ex: Mãe, pai, tia, avó, padrinho..."
-                  value={form.relationship}
-                  onChange={(e) => updateField("relationship", e.target.value)}
-                  maxLength={60}
+                  placeholder="Ex.: Mamãe, Papai, Vovó Ana..."
+                  value={form.noteSender || form.relationship}
+                  onChange={(e) => {
+                    updateField("noteSender", e.target.value);
+                    updateField("relationship", e.target.value);
+                  }}
+                  maxLength={80}
                 />
                 {errors.relationship ? <p className="mt-1.5 text-sm text-destructive">{errors.relationship}</p> : null}
               </div>

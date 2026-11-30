@@ -2,9 +2,14 @@ import { getSiteConfig } from "@/config/siteConfig";
 
 const MASCULINE_EXCEPTIONS = /^(luca|joshua|nikita|andrea|elias)$/i;
 
-export function getGreetingPrefix(rawName: string): string {
+export function getGreetingPrefix(rawName: string, childGender?: string): string {
   const first = rawName.trim().split(/\s+/)[0] || "Criança";
-  const isFem = /a$/i.test(first) && !MASCULINE_EXCEPTIONS.test(first);
+  const isFem =
+    childGender === "Menina"
+      ? true
+      : childGender === "Menino"
+        ? false
+        : /a$/i.test(first) && !MASCULINE_EXCEPTIONS.test(first);
   return `${isFem ? "Querida" : "Querido"} ${first},\nAqui do Polo Norte, separei um tempinho só para você...\n\n`;
 }
 
@@ -18,8 +23,11 @@ export function stripDuplicateGreeting(body: string): string {
 export interface LetterParams {
   childName: string;
   childAge: number | string;
+  childGender?: "Menino" | "Menina" | "";
+  childLetter?: string;
   giftWish: string;
   behaviorNote: string;
+  noteSender?: string;
   note?: string;
   tone?: "Carinhoso" | "Engraçado" | "Motivacional";
   beliefIndex?: number;
@@ -47,7 +55,12 @@ export async function generateSantaLetter(params: LetterParams): Promise<string>
   }
 
   const first = params.childName.trim().split(/\s+/)[0] || "você";
-  const isFem = /a$/i.test(first) && !MASCULINE_EXCEPTIONS.test(first);
+  const isFem =
+    params.childGender === "Menina"
+      ? true
+      : params.childGender === "Menino"
+        ? false
+        : /a$/i.test(first) && !MASCULINE_EXCEPTIONS.test(first);
   const ageNum = typeof params.childAge === "number" ? params.childAge : parseInt(String(params.childAge), 10) || 6;
   const ageStr = String(params.childAge).includes("+") ? "crescer tão rápido" : `completar ${ageNum} aninhos`;
   const gift = params.giftWish.trim().replace(/[.!?]+$/, "");
@@ -56,7 +69,7 @@ export async function generateSantaLetter(params: LetterParams): Promise<string>
   const tone = params.tone || "Carinhoso";
   const v = (params.variantIndex || 0) % 3;
 
-  const prefix = getGreetingPrefix(first);
+  const prefix = getGreetingPrefix(first, params.childGender);
 
   const openings = [
     `As luzes da minha oficina brilharam mais forte hoje quando os duendes trouxeram o grande Livro Dourado até a minha mesa. Eu coloquei meus óculos, tomei um gole de chocolate quente e abri bem na página com o seu nome, ${first}!`,

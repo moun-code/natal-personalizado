@@ -40,18 +40,22 @@ export function buildCaktoCheckoutUrl(baseUrl: string, order: OrderRecord): stri
 
 export async function syncOrderToCloud(order: OrderRecord): Promise<void> {
   const firstChild = order.children[0];
+  const noteSender = (firstChild?.noteSender || order.relationship || "").trim();
   const payload = {
     source: "site_order",
     orderId: order.orderId,
     createdAt: new Date(order.createdAt).toISOString(),
     customerName: order.customerName,
-    relationship: order.relationship ?? "",
+    relationship: noteSender,
+    noteSender,
     customerEmail: order.customerEmail,
     phone: order.phone,
     package: order.package,
     total: computeOrderTotal(order),
     childName: firstChild?.childName ?? "",
     childAge: firstChild?.childAge ?? "",
+    childGender: firstChild?.childGender ?? "",
+    childLetter: firstChild?.childLetter ?? "",
     giftWish: firstChild?.giftWish ?? "",
     behaviorNote: firstChild?.behaviorNote ?? "",
     note: firstChild?.note ?? "",
