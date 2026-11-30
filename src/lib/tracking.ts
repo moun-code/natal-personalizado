@@ -152,7 +152,7 @@ export function trackViewContent(params: {
     {
       content_name: params.content_name,
       content_type: "product",
-      value: params.value ?? 19.9,
+      value: params.value ?? 24.9,
       currency: params.currency ?? "BRL",
       ...(params.order_id ? { order_id: params.order_id } : {}),
     },
@@ -173,7 +173,7 @@ export function trackLead(params?: {
   }
   safeFbq("track", "Lead", {
     content_name: params?.content_name ?? "Cartinha do Papai Noel",
-    value: params?.value ?? 19.9,
+    value: params?.value ?? 24.9,
     currency: params?.currency ?? "BRL",
   });
 }
@@ -191,7 +191,7 @@ export function trackInitiateCheckout(params: {
       content_name: params.content_name ?? "Vídeo + Carta Personalizada do Papai Noel",
       content_type: "product",
       num_items: 1,
-      value: params.value ?? 19.9,
+      value: params.value ?? 24.9,
       currency: params.currency ?? "BRL",
       ...(params.order_id ? { order_id: params.order_id } : {}),
     },

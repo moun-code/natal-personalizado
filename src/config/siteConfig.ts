@@ -68,7 +68,7 @@ export interface SiteConfig {
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   brandName: "Mensagem do Papai Noel",
   prices: {
-    video: 19.9,
+    video: 24.9,
     magico: 39.9,
     completo: 59.9,
     separateMagico: 47.7,
@@ -123,7 +123,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   },
 };
 
-const CONFIG_STORAGE_KEY = "mpn:admin-config-v4";
+const CONFIG_STORAGE_KEY = "mpn:admin-config-v5";
 
 export function getSiteConfig(): SiteConfig {
   try {
