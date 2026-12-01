@@ -2219,18 +2219,6 @@ Papai Noel 🎅`
                     {form.note.length}/160
                   </p>
                 </div>
-                <textarea
-                  id="ch-child-letter"
-                  aria-label="Cartinha da Criança"
-                  placeholder="Cartinha da Criança: texto que a criança escreveu para o Papai Noel (opcional)..."
-                  data-clarity-mask="true"
-                  rows={2}
-                  maxLength={2000}
-                  value={form.childLetter}
-                  onFocus={scrollFieldIntoView}
-                  onChange={(e) => setForm((prev) => ({ ...prev, childLetter: e.target.value }))}
-                  className={`${fieldCls} py-3`}
-                />
                 <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
                   <Button variant="ghost" type="button" className={secondaryBtnCls} onClick={() => void handleStepNote(true)}>
                     Pular
@@ -2294,8 +2282,8 @@ Papai Noel 🎅`
                 />
                 <input
                   id="ch-relationship"
-                  aria-label="Quem Manda o Recado"
-                  placeholder="Quem manda o recado? (ex.: Mamãe, Papai, Vovó Ana)"
+                  aria-label="O que você é da criança?"
+                  placeholder="O que você é da criança? (ex.: Mamãe, Papai, Vovó Ana)"
                   data-clarity-mask="true"
                   autoComplete="off"
                   maxLength={80}
@@ -2309,18 +2297,6 @@ Papai Noel 🎅`
                     }))
                   }
                   className={fieldCls}
-                />
-                <textarea
-                  id="ch-contact-child-letter"
-                  aria-label="Cartinha da Criança"
-                  placeholder="Cartinha da Criança: texto que a criança escreveu para o Papai Noel (opcional)..."
-                  data-clarity-mask="true"
-                  rows={2}
-                  maxLength={2000}
-                  value={form.childLetter}
-                  onFocus={scrollFieldIntoView}
-                  onChange={(e) => setForm((prev) => ({ ...prev, childLetter: e.target.value }))}
-                  className={`${fieldCls} py-2.5`}
                 />
                 <input
                   id="ch-email"

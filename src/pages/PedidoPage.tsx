@@ -310,20 +310,6 @@ export function PedidoPage() {
                   <span className="block font-body text-sm leading-5 text-destructive">{errors.behaviorNote}</span>
                 ) : null}
               </div>
-              <div>
-                <label htmlFor="childLetter" className="block font-body text-sm font-semibold text-ink">
-                  Cartinha da Criança (texto que a criança escreveu para o Papai Noel)
-                </label>
-                <textarea
-                  id="childLetter"
-                  rows={3}
-                  maxLength={2000}
-                  value={form.childLetter}
-                  onChange={(e) => updateField("childLetter", e.target.value)}
-                  className="letter-blank mt-1 block w-full resize-none leading-[2.2rem]"
-                  placeholder="Se a criança escreveu uma cartinha para o Papai Noel, digite ou cole o texto aqui…"
-                />
-              </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="noteSender" className="block font-body text-sm font-semibold text-ink">
