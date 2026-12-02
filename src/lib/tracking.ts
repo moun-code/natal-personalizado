@@ -4,6 +4,7 @@ declare global {
   }
 }
 
+const META_PIXEL_ID = "1853811205791953";
 const UTM_STORAGE_KEY = "mpn:utms-v1";
 const USER_TRACKING_KEY = "mpn:tracking-user-v1";
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "src", "sck"] as const;
@@ -14,19 +15,57 @@ export interface TrackingUserData {
   name?: string;
 }
 
+function normalizePhoneForMeta(raw?: string): string | undefined {
+  let digits = (raw || "").replace(/\D/g, "");
+  if (!digits) return undefined;
+  if (!digits.startsWith("55") && (digits.length === 10 || digits.length === 11)) {
+    digits = `55${digits}`;
+  }
+  return digits;
+}
+
+function buildAdvancedMatchingPayload(data: TrackingUserData): Record<string, string> {
+  const payload: Record<string, string> = {};
+  const email = (data.email || "").trim().toLowerCase();
+  if (email) payload.em = email;
+
+  const phone = normalizePhoneForMeta(data.phone);
+  if (phone) payload.ph = phone;
+
+  const parts = (data.name || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (parts.length > 0) {
+    payload.fn = parts[0];
+    if (parts.length > 1) {
+      payload.ln = parts.slice(1).join(" ");
+    }
+  }
+  if (Object.keys(payload).length > 0) {
+    payload.country = "br";
+  }
+  return payload;
+}
+
+function applyPixelAdvancedMatching(data: TrackingUserData): void {
+  if (typeof window === "undefined" || typeof window.fbq !== "function") return;
+  const payload = buildAdvancedMatchingPayload(data);
+  if (Object.keys(payload).length === 0) return;
+  try {
+    window.fbq("init", META_PIXEL_ID, payload);
+  } catch {}
+}
+
 export function setTrackingUserData(data: TrackingUserData): void {
   if (typeof window === "undefined") return;
   try {
     const prevRaw = sessionStorage.getItem(USER_TRACKING_KEY);
     const prev: TrackingUserData = prevRaw ? JSON.parse(prevRaw) : {};
-    sessionStorage.setItem(
-      USER_TRACKING_KEY,
-      JSON.stringify({
-        email: data.email || prev.email,
-        phone: data.phone || prev.phone,
-        name: data.name || prev.name,
-      })
-    );
+    const merged: TrackingUserData = {
+      email: data.email || prev.email,
+      phone: data.phone || prev.phone,
+      name: data.name || prev.name,
+    };
+    sessionStorage.setItem(USER_TRACKING_KEY, JSON.stringify(merged));
+    applyPixelAdvancedMatching(merged);
   } catch {}
 }
 
@@ -137,6 +176,10 @@ function safeFbq(
 
 export function trackPageView(path?: string): void {
   captureUtmParams();
+  const savedUser = getTrackingUserData();
+  if (savedUser.email || savedUser.phone || savedUser.name) {
+    applyPixelAdvancedMatching(savedUser);
+  }
   safeFbq("track", "PageView", path ? { page_path: path } : undefined);
 }
 
