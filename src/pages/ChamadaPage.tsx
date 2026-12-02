@@ -1523,14 +1523,17 @@ Papai Noel 🎅`
   if (step === "letter") {
     return (
       <div className="scene-night min-h-[100dvh] pb-24 text-snow">
+        <div className="border-b border-gold/35 bg-night-deep/95 px-3 py-2 text-center text-[11px] font-semibold leading-snug text-gold shadow-sm sm:text-xs">
+          🧝 Vídeos feitos um por um · Produção por ordem de chegada · A Oficina fecha antes do Natal
+        </div>
         <SoundButton
           muted={muted}
           needsTap={needsTapToUnmute}
           onClick={needsTapToUnmute ? handleUnmuteTap : toggleMute}
         />
         <main
-          className={`mx-auto max-w-xl px-4 pt-12 ${
-            showStickyCta ? "pb-[calc(110px+env(safe-area-inset-bottom))]" : ""
+          className={`mx-auto max-w-xl px-4 pt-8 sm:pt-10 ${
+            showStickyCta ? "pb-[calc(130px+env(safe-area-inset-bottom))]" : ""
           }`}
         >
           <article
@@ -1679,6 +1682,23 @@ Papai Noel 🎅`
               </div>
             </div>
 
+            <div className="mt-5 rounded-2xl border border-gold/35 bg-night/75 p-4 text-left text-sm leading-relaxed text-snow/90">
+              <h3 className="font-display text-base font-bold text-gold sm:text-lg">
+                🎅 Cada vídeo é feito um por um
+              </h3>
+              <p className="mt-2">
+                Aqui na Oficina do Polo Norte, nenhum vídeo é igual ao outro. O Papai Noel lê cada cartinha com carinho
+                e prepara o recado de cada criança, um por vez.
+              </p>
+              <p className="mt-2">
+                Por isso, os pedidos são produzidos por ordem de chegada, e a produção fecha antes do Natal, para que
+                todos os vídeos cheguem a tempo da noite mais mágica do ano. ✨
+              </p>
+              <p className="mt-2.5 font-bold text-snow">
+                Garanta o recado do Papai Noel para a sua criança enquanto a Oficina ainda está aceitando pedidos. 🎄
+              </p>
+            </div>
+
             <div className="mt-5">
               <Button
                 variant="ghost"
@@ -1690,8 +1710,11 @@ Papai Noel 🎅`
                 {submittingCta ? <LoaderCircle className="mr-2 inline size-5 motion-safe:animate-spin" /> : null}
                 {ctaText}
               </Button>
+              <p className="mt-2 text-center text-xs leading-snug text-snow/80">
+                ⏳ Cada vídeo é feito um por um. Peça agora, antes que a Oficina feche a produção deste Natal.
+              </p>
               {isLean ? (
-                <p className="mt-2 text-center text-xs opacity-80">Pix ou cartão · 🔒 Garantia de 7 dias</p>
+                <p className="mt-1.5 text-center text-xs opacity-80">Pix ou cartão · 🔒 Garantia de 7 dias</p>
               ) : null}
               {errorMsg ? (
                 <p
@@ -1726,6 +1749,34 @@ Papai Noel 🎅`
           </div>
 
           <ChamadaTestimonials />
+
+          <section className="mt-10 rounded-3xl border border-gold/40 bg-night-deep/85 p-5 text-left shadow-frame sm:p-6">
+            <p className="text-sm leading-relaxed text-snow/95 sm:text-base">
+              Nada de vídeo genérico: o Papai Noel lê cada cartinha e grava um recado só para aquela criança. 🎅
+            </p>
+            <p className="mt-2.5 text-sm leading-relaxed text-snow/90 sm:text-base">
+              Como tudo é feito com esse cuidado, o número de pedidos que conseguimos produzir até o Natal é limitado.
+              Quando a produção fechar, só no próximo ano. 🎄
+            </p>
+            <p className="mt-3 text-sm font-bold leading-relaxed text-gold sm:text-base">
+              Não deixe a cartinha do seu filho ficar de fora deste Natal. ✉️
+            </p>
+            <div className="mt-5">
+              <Button
+                variant="ghost"
+                type="button"
+                className={`${primaryBtnCls} text-lg`}
+                disabled={submittingCta}
+                onClick={() => void handleBuyCta()}
+              >
+                {submittingCta ? <LoaderCircle className="mr-2 inline size-5 motion-safe:animate-spin" /> : null}
+                {ctaText}
+              </Button>
+              <p className="mt-2 text-center text-xs leading-snug text-snow/80">
+                ⏳ Cada vídeo é feito um por um. Peça agora, antes que a Oficina feche a produção deste Natal.
+              </p>
+            </div>
+          </section>
         </main>
 
         {showStickyCta ? (
@@ -1753,6 +1804,9 @@ Papai Noel 🎅`
                 <span className="text-[11px] font-normal opacity-80">Pix ou cartão · 🔒 Garantia de 7 dias</span>
               ) : null}
             </Button>
+            <p className="mt-1.5 text-center text-[11px] leading-tight text-snow/80">
+              ⏳ Cada vídeo é feito um por um. Peça agora, antes que a Oficina feche a produção deste Natal.
+            </p>
           </div>
         ) : null}
 
