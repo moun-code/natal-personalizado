@@ -1682,19 +1682,19 @@ Papai Noel 🎅`
               </div>
             </div>
 
-            <div className="mt-5 rounded-2xl border border-gold/35 bg-night/75 p-4 text-left text-sm leading-relaxed text-snow/90">
-              <h3 className="font-display text-base font-bold text-gold sm:text-lg">
+            <div className="mt-5 rounded-2xl border border-gold/60 bg-snow p-4 text-left text-sm leading-relaxed text-ink shadow-sm">
+              <h3 className="font-display text-base font-bold text-brand sm:text-lg">
                 🎅 Cada vídeo é feito um por um
               </h3>
-              <p className="mt-2">
+              <p className="mt-2 text-ink/85">
                 Aqui na Oficina do Polo Norte, nenhum vídeo é igual ao outro. O Papai Noel lê cada cartinha com carinho
                 e prepara o recado de cada criança, um por vez.
               </p>
-              <p className="mt-2">
+              <p className="mt-2 text-ink/85">
                 Por isso, os pedidos são produzidos por ordem de chegada, e a produção fecha antes do Natal, para que
                 todos os vídeos cheguem a tempo da noite mais mágica do ano. ✨
               </p>
-              <p className="mt-3 text-base font-extrabold leading-snug text-gold sm:text-lg">
+              <p className="mt-3 text-base font-extrabold leading-snug text-brand sm:text-lg">
                 Garanta o recado do Papai Noel para a sua criança enquanto a Oficina ainda está aceitando pedidos. 🎄
               </p>
             </div>
@@ -1710,8 +1710,8 @@ Papai Noel 🎅`
                 {submittingCta ? <LoaderCircle className="mr-2 inline size-5 motion-safe:animate-spin" /> : null}
                 {ctaText}
               </Button>
-              <p className="mt-2 text-center text-xs leading-snug text-snow/80">
-                ⏳ Cada vídeo é feito um por um. Peça agora, antes que a Oficina feche a produção deste Natal.
+              <p className="mt-2 text-center text-xs leading-snug text-snow/85">
+                ⏳Estamos perto do natal. A oficina fecha antes do natal! Garanta agora para sua criança não ficar de fora desse natal!🎄
               </p>
               {isLean ? (
                 <p className="mt-1.5 text-center text-xs opacity-80">Pix ou cartão · 🔒 Garantia de 7 dias</p>
@@ -1772,8 +1772,8 @@ Papai Noel 🎅`
                 {submittingCta ? <LoaderCircle className="mr-2 inline size-5 motion-safe:animate-spin" /> : null}
                 {ctaText}
               </Button>
-              <p className="mt-2 text-center text-xs leading-snug text-snow/80">
-                ⏳ Cada vídeo é feito um por um. Peça agora, antes que a Oficina feche a produção deste Natal.
+              <p className="mt-2 text-center text-xs leading-snug text-snow/85">
+                ⏳Estamos perto do natal. A oficina fecha antes do natal! Garanta agora para sua criança não ficar de fora desse natal!🎄
               </p>
             </div>
           </section>
@@ -1804,8 +1804,8 @@ Papai Noel 🎅`
                 <span className="text-[11px] font-normal opacity-80">Pix ou cartão · 🔒 Garantia de 7 dias</span>
               ) : null}
             </Button>
-            <p className="mt-1.5 text-center text-[11px] leading-tight text-snow/80">
-              ⏳ Cada vídeo é feito um por um. Peça agora, antes que a Oficina feche a produção deste Natal.
+            <p className="mt-1.5 text-center text-[11px] leading-tight text-snow/85">
+              ⏳Estamos perto do natal. A oficina fecha antes do natal! Garanta agora para sua criança não ficar de fora desse natal!🎄
             </p>
           </div>
         ) : null}

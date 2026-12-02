@@ -131,20 +131,20 @@ export function ChamadaTestimonials() {
       >
         {TESTIMONIALS.map((item) => (
           <article key={item.name} className="w-[84%] shrink-0 snap-start sm:w-[74%]">
-            <div className="relative rounded-2xl border border-gold/30 bg-night-deep/85 p-4 shadow-sm">
+            <div className="relative rounded-2xl border border-gold/50 bg-snow p-4 text-ink shadow-sm">
               <div className="flex items-center gap-1.5">
-                <span className="flex items-center gap-0.5 text-gold" aria-hidden="true">
+                <span className="flex items-center gap-0.5 text-amber-500" aria-hidden="true">
                   {[0, 1, 2, 3, 4].map((i) => (
                     <Star key={i} className="size-3.5 fill-current" />
                   ))}
                 </span>
-                <span className="text-xs font-bold text-snow">{item.rating}</span>
+                <span className="text-xs font-bold text-ink">{item.rating}</span>
               </div>
-              <p className="mt-2.5 text-sm leading-relaxed text-snow/90">{item.text}</p>
+              <p className="mt-2.5 text-sm leading-relaxed text-ink/90">{item.text}</p>
               {/* Speech bubble tail */}
               <span
                 aria-hidden="true"
-                className="absolute -bottom-2 left-6 size-3.5 rotate-45 border-r border-b border-gold/30 bg-night-deep/95"
+                className="absolute -bottom-2 left-6 size-3.5 rotate-45 border-r border-b border-gold/50 bg-snow"
               />
             </div>
 
