@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { formatCurrencyBRL, getSiteConfig } from "@/config/siteConfig";
 import { buildCaktoCheckoutUrl, syncOrderToCloud } from "@/lib/orderSync";
-import { trackInitiateCheckout, trackViewContent } from "@/lib/tracking";
+import { trackFunnelEvent, trackInitiateCheckout, trackViewContent } from "@/lib/tracking";
 import { SiteFooter, SiteHeader, WhatsAppSupportButton } from "@/components/SiteHeader";
 import { NorthPoleWaxSeal, ScrollLetter } from "@/components/ScrollLetter";
 import { SampleVideoPlayer, SampleVideoPlayerHandle } from "@/components/SampleVideoPlayer";
@@ -130,6 +130,7 @@ export function RevisarPage() {
       }
       const cfg = getSiteConfig();
       if (cfg.checkoutVariant === "B_cakto" && cfg.externalCheckoutUrl) {
+        trackFunnelEvent("checkout", "revisar");
         trackInitiateCheckout({
           order_id: updated.orderId,
           value: computeOrderTotal(updated),

@@ -8,7 +8,7 @@ import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { FREE_LETTER_BADGE } from "@/components/TrustFaq";
 import { ChildGender, createOrder, formatPhoneMask, isValidWhatsappPhone, ToneType } from "@/lib/orderStore";
 import { syncOrderToCloud } from "@/lib/orderSync";
-import { trackLead, trackViewContent } from "@/lib/tracking";
+import { trackFunnelEvent, trackLead, trackViewContent } from "@/lib/tracking";
 
 const TONES: ToneType[] = ["Carinhoso", "Engraçado", "Motivacional"];
 const TONE_ICONS: Record<ToneType, string> = {
@@ -101,6 +101,7 @@ export function PedidoPage() {
   const [submitErr, setSubmitErr] = useState<string | null>(null);
 
   const updateField = <K extends keyof typeof form>(key: K, val: (typeof form)[K]) => {
+    trackFunnelEvent("inicio_formulario", "pedido");
     setForm((prev) => ({ ...prev, [key]: val }));
     setErrors((prev) => {
       const copy = { ...prev };
@@ -190,6 +191,7 @@ export function PedidoPage() {
         autoApprove: false,
       });
       void syncOrderToCloud(order);
+      trackFunnelEvent("formulario_enviado", "pedido");
       trackLead({
         content_name: "Pedido Direto — Carta Papai Noel",
         value: cfg.prices.video,

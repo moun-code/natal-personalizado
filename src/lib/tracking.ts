@@ -6,8 +6,34 @@ declare global {
 
 const META_PIXEL_ID = "1853811205791953";
 const UTM_STORAGE_KEY = "mpn:utms-v1";
+const UTM_PERSIST_KEY = "mpn:utms-persist-v1";
+const VISITOR_ID_KEY = "mpn:visitor-id-v1";
+const FUNNEL_EVENT_PREFIX = "mpn:ev-once-";
 const USER_TRACKING_KEY = "mpn:tracking-user-v1";
 const UTM_KEYS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "src", "sck"] as const;
+
+export type FunnelEventName =
+  | "visita"
+  | "rolou_oferta"
+  | "inicio_formulario"
+  | "formulario_enviado"
+  | "checkout";
+
+export function getOrCreateVisitorId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const existing = localStorage.getItem(VISITOR_ID_KEY);
+    if (existing) return existing;
+    const generated =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `vis_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`
+        : `vis_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    localStorage.setItem(VISITOR_ID_KEY, generated);
+    return generated;
+  } catch {
+    return `vis_${Date.now().toString(36)}`;
+  }
+}
 
 export interface TrackingUserData {
   email?: string;
@@ -83,18 +109,23 @@ export function captureUtmParams(): void {
   if (typeof window === "undefined") return;
   try {
     const search = new URLSearchParams(window.location.search);
-    const existingRaw = sessionStorage.getItem(UTM_STORAGE_KEY);
-    const utms: Record<string, string> = existingRaw ? JSON.parse(existingRaw) : {};
+    const existingSessionRaw = sessionStorage.getItem(UTM_STORAGE_KEY);
+    const sessionUtms: Record<string, string> = existingSessionRaw ? JSON.parse(existingSessionRaw) : {};
+    const existingPersistRaw = localStorage.getItem(UTM_PERSIST_KEY);
+    const persistUtms: Record<string, string> = existingPersistRaw ? JSON.parse(existingPersistRaw) : {};
+
     let changed = false;
     for (const key of UTM_KEYS) {
       const val = search.get(key);
       if (val) {
-        utms[key] = val;
+        sessionUtms[key] = val;
+        persistUtms[key] = val;
         changed = true;
       }
     }
     if (changed) {
-      sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(utms));
+      sessionStorage.setItem(UTM_STORAGE_KEY, JSON.stringify(sessionUtms));
+      localStorage.setItem(UTM_PERSIST_KEY, JSON.stringify(persistUtms));
     }
   } catch {}
 }
@@ -102,11 +133,58 @@ export function captureUtmParams(): void {
 export function getSavedUtmParams(): Record<string, string> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = sessionStorage.getItem(UTM_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    const persistRaw = localStorage.getItem(UTM_PERSIST_KEY);
+    const sessionRaw = sessionStorage.getItem(UTM_STORAGE_KEY);
+    return {
+      ...(persistRaw ? JSON.parse(persistRaw) : {}),
+      ...(sessionRaw ? JSON.parse(sessionRaw) : {}),
+    };
   } catch {
     return {};
   }
+}
+
+export function trackFunnelEvent(evento: FunnelEventName, detalhe = ""): void {
+  if (typeof window === "undefined") return;
+  try {
+    captureUtmParams();
+    const visitorId = getOrCreateVisitorId();
+    if (!visitorId) return;
+
+    const storageKey = `${FUNNEL_EVENT_PREFIX}${evento}`;
+    if (evento === "visita") {
+      const today = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem(storageKey) === today) return;
+      localStorage.setItem(storageKey, today);
+    } else {
+      if (localStorage.getItem(storageKey) === "1") return;
+      localStorage.setItem(storageKey, "1");
+    }
+
+    const utms = getSavedUtmParams();
+    const payload = JSON.stringify({
+      visitorId,
+      event: evento,
+      detail: detalhe || window.location.pathname,
+      utm_source: utms.utm_source || "",
+      utm_medium: utms.utm_medium || "",
+      utm_campaign: utms.utm_campaign || "",
+      utm_term: utms.utm_term || "",
+      utm_content: utms.utm_content || "",
+    });
+
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      const blob = new Blob([payload], { type: "application/json" });
+      if (navigator.sendBeacon("/api/event-track", blob)) return;
+    }
+
+    void fetch("/api/event-track", {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: payload,
+    }).catch(() => {});
+  } catch {}
 }
 
 function getCookie(name: string): string | undefined {

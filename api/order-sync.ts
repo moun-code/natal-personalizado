@@ -87,6 +87,11 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       note: capStr(b.note, 200),
       tone: capStr(b.tone, 30),
       letterText: capStr(b.letterText, 4000),
+      visitorId: capStr(b.visitorId, 80),
+      utm_source: capStr(b.utm_source, 120),
+      utm_campaign: capStr(b.utm_campaign, 160),
+      utm_term: capStr(b.utm_term, 160),
+      utm_content: capStr(b.utm_content, 160),
     };
 
     const upRes = await fetch(webhookUrl, {

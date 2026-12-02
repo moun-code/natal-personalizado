@@ -16,7 +16,7 @@ import {
 import { Button } from "@/components/ui/Button";
 import { formatCurrencyBRL, getSiteConfig } from "@/config/siteConfig";
 import { buildCaktoCheckoutUrl, syncOrderToCloud } from "@/lib/orderSync";
-import { trackInitiateCheckout } from "@/lib/tracking";
+import { trackFunnelEvent, trackInitiateCheckout } from "@/lib/tracking";
 import { ChristmasCountdown } from "@/components/ChristmasCountdown";
 import { CheckoutPackageCards } from "@/components/PackageCards";
 import { ReviewsBlock } from "@/components/ReviewsBlock";
@@ -224,6 +224,7 @@ export function PagamentoPage() {
   // External checkout redirect if B_cakto is configured
   useEffect(() => {
     if (!isExternalCakto) return;
+    trackFunnelEvent("checkout", "pagamento");
     trackInitiateCheckout({
       order_id: order?.orderId,
       value: order ? computeOrderTotal(order) : cfg.prices.video,

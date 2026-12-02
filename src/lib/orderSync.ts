@@ -1,6 +1,6 @@
 import { getSiteConfig } from "@/config/siteConfig";
 import { computeOrderTotal, OrderRecord } from "@/lib/orderStore";
-import { getSavedUtmParams } from "@/lib/tracking";
+import { getOrCreateVisitorId, getSavedUtmParams } from "@/lib/tracking";
 
 const FALLBACK_CAKTO_URL = "https://pay.cakto.com.br/352cat3_1368528";
 
@@ -41,6 +41,7 @@ export function buildCaktoCheckoutUrl(baseUrl: string, order: OrderRecord): stri
 export async function syncOrderToCloud(order: OrderRecord): Promise<void> {
   const firstChild = order.children[0];
   const noteSender = (firstChild?.noteSender || order.relationship || "").trim();
+  const utms = getSavedUtmParams();
   const payload = {
     source: "site_order",
     orderId: order.orderId,
@@ -62,6 +63,11 @@ export async function syncOrderToCloud(order: OrderRecord): Promise<void> {
     tone: firstChild?.tone ?? "Carinhoso",
     letterText: firstChild?.scriptText ?? "",
     childrenCount: order.children.length,
+    visitorId: getOrCreateVisitorId(),
+    utm_source: utms.utm_source || "",
+    utm_campaign: utms.utm_campaign || "",
+    utm_term: utms.utm_term || "",
+    utm_content: utms.utm_content || "",
   };
 
   // Em produção na Vercel: usa o proxy serverless /api/order-sync (não expõe URL do Google Script no frontend!)

@@ -22,9 +22,10 @@ const ENVIAR_CARTA_AUTOMATICA_PARA_CLIENTE = true;
 const NOME_DA_ABA = "Pedidos";
 const NOME_ABA_ORDER_BUMPS = "Order Bumps";
 const NOME_ABA_LOG_WEBHOOKS = "Log Webhooks";
+const NOME_ABA_EVENTOS = "Eventos";
 // ========================================================================================
 
-// 15 colunas originais intactas (1..15) + 9 novas colunas acrescentadas ao final (16..24)
+// 15 colunas originais intactas (1..15) + 9 de controle/bumps (16..24) + 5 de rastreio (25..29)
 const COLUNAS = [
   "Data Criação",        // 1  (idx 0)
   "Order ID",            // 2  (idx 1)
@@ -50,6 +51,11 @@ const COLUNAS = [
   "Status Produção",     // 22 (idx 21) -> vazio para controle externo
   "Cliente Confirmou",   // 23 (idx 22) -> vazio para controle externo
   "Data Entrega",        // 24 (idx 23) -> vazio para controle externo
+  "ID Visitante",        // 25 (idx 24) -> código anônimo do visitante
+  "utm_source",          // 26 (idx 25)
+  "utm_campaign",        // 27 (idx 26)
+  "utm_term",            // 28 (idx 27)
+  "utm_content",         // 29 (idx 28)
 ];
 
 const COLUNAS_ORDER_BUMPS = [
@@ -73,19 +79,32 @@ const COLUNAS_LOG_WEBHOOKS = [
   "JSON Completo",   // 7 (idx 6)
 ];
 
+const COLUNAS_EVENTOS = [
+  "Data",          // 1 (idx 0)
+  "ID Visitante",  // 2 (idx 1)
+  "Evento",        // 3 (idx 2)
+  "Detalhe",       // 4 (idx 3)
+  "utm_source",    // 5 (idx 4)
+  "utm_medium",    // 6 (idx 5)
+  "utm_campaign",  // 7 (idx 6)
+  "utm_term",      // 8 (idx 7)
+  "utm_content",   // 9 (idx 8)
+];
+
 /**
  * ▶ CLIQUE EM "EXECUTAR" NESTA FUNÇÃO NO APPS SCRIPT PARA CRIAR/ATUALIZAR
- * IMEDIATAMENTE TODAS AS ABAS ("Pedidos", "Order Bumps" E "Log Webhooks")
+ * IMEDIATAMENTE TODAS AS ABAS ("Pedidos", "Order Bumps", "Log Webhooks" E "Eventos")
  * E AS NOVAS COLUNAS NA SUA PLANILHA!
  */
 function inicializarPlanilha() {
   const mainSheet = getOrCreateSheet();
   const bumpsSheet = getOrCreateOrderBumpsSheet();
   const logsSheet = getOrCreateLogWebhooksSheet();
+  const eventosSheet = getOrCreateEventosSheet();
   reconciliarOrderBumpsComPedidos();
   return {
     ok: true,
-    abas: [mainSheet.getName(), bumpsSheet.getName(), logsSheet.getName()],
+    abas: [mainSheet.getName(), bumpsSheet.getName(), logsSheet.getName(), eventosSheet.getName()],
     totalColunasPrincipal: COLUNAS.length,
   };
 }
@@ -194,6 +213,10 @@ function getOrCreateLogWebhooksSheet() {
   return ensureSheetWithHeaders(NOME_ABA_LOG_WEBHOOKS, COLUNAS_LOG_WEBHOOKS, false);
 }
 
+function getOrCreateEventosSheet() {
+  return ensureSheetWithHeaders(NOME_ABA_EVENTOS, COLUNAS_EVENTOS, false);
+}
+
 function doGet() {
   const status = inicializarPlanilha();
   return ContentService.createTextOutput(JSON.stringify(status)).setMimeType(
@@ -218,6 +241,14 @@ function doPost(e) {
       salvarOuAtualizarPedido(body);
       reconciliarOrderBumpsComPedidos();
       return ContentService.createTextOutput(JSON.stringify({ ok: true, saved: true })).setMimeType(
+        ContentService.MimeType.JSON
+      );
+    }
+
+    // 1b) Evento de funil do visitante vindo do proxy da Vercel -> grava na aba "Eventos"
+    if (body.source === "site_event") {
+      registrarEventoVisitante(body);
+      return ContentService.createTextOutput(JSON.stringify({ ok: true, eventSaved: true })).setMimeType(
         ContentService.MimeType.JSON
       );
     }
@@ -285,6 +316,11 @@ function salvarOuAtualizarPedido(p) {
     "",                                                         // 22 Status Produção (vazio)
     "",                                                         // 23 Cliente Confirmou (vazio)
     "",                                                         // 24 Data Entrega (vazio)
+    sanitizeCell(p.visitorId),                                  // 25 ID Visitante
+    sanitizeCell(p.utm_source),                                 // 26 utm_source
+    sanitizeCell(p.utm_campaign),                               // 27 utm_campaign
+    sanitizeCell(p.utm_term),                                   // 28 utm_term
+    sanitizeCell(p.utm_content),                                // 29 utm_content
   ];
 
   for (let i = 1; i < values.length; i++) {
@@ -303,12 +339,36 @@ function salvarOuAtualizarPedido(p) {
       rowData[21] = existing[21] || "";
       rowData[22] = existing[22] || "";
       rowData[23] = existing[23] || "";
+      rowData[24] = sanitizeCell(p.visitorId) || existing[24] || "";
+      rowData[25] = sanitizeCell(p.utm_source) || existing[25] || "";
+      rowData[26] = sanitizeCell(p.utm_campaign) || existing[26] || "";
+      rowData[27] = sanitizeCell(p.utm_term) || existing[27] || "";
+      rowData[28] = sanitizeCell(p.utm_content) || existing[28] || "";
       sheet.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);
       return;
     }
   }
 
   sheet.appendRow(rowData);
+}
+
+function registrarEventoVisitante(ev) {
+  const sheet = getOrCreateEventosSheet();
+  const visitorId = sanitizeCell(ev.visitorId);
+  const eventName = sanitizeCell(ev.event);
+  if (!visitorId || !eventName) return;
+
+  sheet.appendRow([
+    nowFormatted(),
+    visitorId,
+    eventName,
+    sanitizeCell(ev.detail),
+    sanitizeCell(ev.utm_source),
+    sanitizeCell(ev.utm_medium),
+    sanitizeCell(ev.utm_campaign),
+    sanitizeCell(ev.utm_term),
+    sanitizeCell(ev.utm_content),
+  ]);
 }
 
 // ==================== EXTRAÇÃO E LOG DE WEBHOOKS CAKTO ====================

@@ -1,7 +1,7 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ChamadaPage } from "@/pages/ChamadaPage";
-import { trackPageView } from "@/lib/tracking";
+import { trackFunnelEvent, trackPageView } from "@/lib/tracking";
 import { applyRouteSeo } from "@/lib/seo";
 
 const MagicLayer = lazy(() => import("@/components/MagicLayer").then((m) => ({ default: m.MagicLayer })));
@@ -35,6 +35,7 @@ function RouteObserver() {
     window.scrollTo(0, 0);
     applyRouteSeo(pathname);
     trackPageView(pathname);
+    trackFunnelEvent("visita", pathname);
   }, [pathname]);
   return null;
 }

@@ -27,7 +27,7 @@ import {
   OrderRecord,
 } from "@/lib/orderStore";
 import { buildCaktoCheckoutUrl, syncOrderToCloud } from "@/lib/orderSync";
-import { trackChamadaStep, trackInitiateCheckout, trackLead, trackViewContent } from "@/lib/tracking";
+import { trackChamadaStep, trackFunnelEvent, trackInitiateCheckout, trackLead, trackViewContent } from "@/lib/tracking";
 
 type StepId =
   | "c01"
@@ -590,6 +590,7 @@ Papai Noel 🎅`
   const bubbleVideoRef = useRef<HTMLVideoElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const letterArticleRef = useRef<HTMLElement | null>(null);
+  const offerCardRef = useRef<HTMLDivElement | null>(null);
   const writingBoxRef = useRef<HTMLDivElement | null>(null);
   const typingCursorRef = useRef<HTMLSpanElement | null>(null);
   const userScrolledWritingRef = useRef(false);
@@ -1188,6 +1189,7 @@ Papai Noel 🎅`
 
     setErrorMsg(null);
     setPanelVisible(false);
+    trackFunnelEvent("formulario_enviado", "chamada");
     trackLead({
       content_name: "Chamada Papai Noel — Contato",
       value: orderTotal,
@@ -1452,11 +1454,29 @@ Papai Noel 🎅`
     return () => clearTimeout(t);
   }, [step]);
 
+  useEffect(() => {
+    if (step !== "letter") return;
+    const el = offerCardRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          trackFunnelEvent("rolou_oferta", "chamada");
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [step]);
+
   const handleBuyCta = async () => {
     const latestCfg = getSiteConfig();
     let order = createdOrderRef.current;
     setSubmittingCta(true);
     setErrorMsg(null);
+    trackFunnelEvent("checkout", "chamada");
 
     try {
       if (!order) {
@@ -1592,7 +1612,7 @@ Papai Noel 🎅`
             </div>
           </section>
 
-          <div className="chamada-ticket mt-14 sm:mt-16 rounded-3xl border-2 border-dashed border-gold bg-night-deep/80 p-6">
+          <div ref={offerCardRef} className="chamada-ticket mt-14 sm:mt-16 rounded-3xl border-2 border-dashed border-gold bg-night-deep/80 p-6">
             <p className="text-xs font-bold tracking-[0.25em] text-gold uppercase">✨ Ingresso do Polo Norte ✨</p>
             <h2 className="mt-2.5 font-display text-2xl font-bold leading-snug sm:text-3xl">
               🎟️ Mensagem em vídeo do Papai Noel para{" "}
@@ -2075,7 +2095,12 @@ Papai Noel 🎅`
                   maxLength={80}
                   value={form.name}
                   onFocus={scrollFieldIntoView}
-                  onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) => {
+                    if (e.target.value.trim().length > 0) {
+                      trackFunnelEvent("inicio_formulario", "chamada");
+                    }
+                    setForm((prev) => ({ ...prev, name: e.target.value }));
+                  }}
                   className={fieldCls}
                 />
                 <div>
