@@ -1694,7 +1694,7 @@ Papai Noel 🎅`
                 Por isso, os pedidos são produzidos por ordem de chegada, e a produção fecha antes do Natal, para que
                 todos os vídeos cheguem a tempo da noite mais mágica do ano. ✨
               </p>
-              <p className="mt-2.5 font-bold text-snow">
+              <p className="mt-3 text-base font-extrabold leading-snug text-gold sm:text-lg">
                 Garanta o recado do Papai Noel para a sua criança enquanto a Oficina ainda está aceitando pedidos. 🎄
               </p>
             </div>
