@@ -6,15 +6,6 @@ import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { getSiteConfig } from "@/config/siteConfig";
 import { getOrder } from "@/lib/orderStore";
 
-const CONFETTI_PIECES = [
-  { left: "10%", delay: "0s", duration: "3.2s", emoji: "✨" },
-  { left: "24%", delay: "0.4s", duration: "3.6s", emoji: "🎄" },
-  { left: "40%", delay: "0.2s", duration: "2.9s", emoji: "⭐" },
-  { left: "58%", delay: "0.6s", duration: "3.4s", emoji: "✨" },
-  { left: "74%", delay: "0.15s", duration: "3.1s", emoji: "🎅" },
-  { left: "88%", delay: "0.5s", duration: "3.5s", emoji: "⭐" },
-];
-
 export function AgradecimentoPage() {
   const cfg = getSiteConfig();
   const lastOrder = getOrder();
@@ -43,7 +34,7 @@ export function AgradecimentoPage() {
       : rawPhone;
 
   const waMessageParts = [
-    "Olá! 🎅 Acabei de efetuar o pagamento do Vídeo + Carta do Papai Noel e quero receber meu pedido por aqui!",
+    "Olá! 🎅 Acabei de efetuar o pagamento do Vídeo + Carta do Papai Noel e gostaria de solicitar o recebimento do meu pedido por aqui!",
   ];
   if (childFirstName) waMessageParts.push(`Criança: ${childFirstName}`);
   if (lastOrder?.orderId) waMessageParts.push(`Pedido: ${lastOrder.orderId}`);
@@ -62,66 +53,38 @@ export function AgradecimentoPage() {
     <div className="scene-night relative min-h-[100dvh] overflow-hidden text-snow">
       <style>{`
         @keyframes ty-pop {
-          0% { transform: scale(0.6); opacity: 0; }
-          70% { transform: scale(1.08); opacity: 1; }
+          0% { transform: scale(0.75); opacity: 0; }
+          70% { transform: scale(1.06); opacity: 1; }
           100% { transform: scale(1); opacity: 1; }
         }
-        @keyframes ty-float-up {
-          0% { transform: translateY(18px) scale(0.8); opacity: 0; }
-          25% { opacity: 0.9; }
-          100% { transform: translateY(-75px) scale(1.1); opacity: 0; }
+        .ty-pop { animation: ty-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
+        .ty-wa-pill {
+          background: linear-gradient(180deg, #2ee672 0%, #1ea851 100%) !important;
+          box-shadow: 0 6px 0 #127337, 0 12px 22px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.4) !important;
         }
-        @keyframes ty-ring {
-          0% { transform: scale(0.92); opacity: 0.7; }
-          70% { transform: scale(1.38); opacity: 0; }
-          100% { transform: scale(1.38); opacity: 0; }
+        .ty-wa-pill:hover {
+          background: linear-gradient(180deg, #35ee7a 0%, #22b859 100%) !important;
         }
-        @keyframes ty-cta-glow {
-          0%, 100% { box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.45), 0 12px 30px rgba(0, 0, 0, 0.35); }
-          50% { box-shadow: 0 0 0 12px rgba(37, 211, 102, 0), 0 16px 36px rgba(37, 211, 102, 0.28); }
+        .ty-wa-pill:active {
+          box-shadow: 0 1px 0 #127337, 0 5px 12px rgba(0, 0, 0, 0.35) !important;
+          animation: none !important;
+          transform: translateY(5px);
         }
-        .ty-pop { animation: ty-pop 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .ty-ring { animation: ty-ring 2.2s ease-out infinite; }
-        .ty-float { animation: ty-float-up var(--dur, 3.2s) ease-out infinite; }
-        .ty-wa-btn { animation: ty-cta-glow 2.4s ease-in-out infinite; }
       `}</style>
 
-      <Snowfall density={0.75} />
+      <Snowfall density={0.22} />
       <SiteHeader tone="night" />
 
       {/* Brilho dourado sutil no fundo */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-24 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-gold/15 blur-3xl"
+        className="pointer-events-none absolute top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl"
       />
 
-      <main className="relative z-10 mx-auto flex max-w-lg flex-col items-center px-4 pt-6 pb-16 text-center sm:px-6 sm:pt-10">
-        {/* Partículas festivas animadas no topo */}
-        <div aria-hidden="true" className="pointer-events-none relative h-6 w-full overflow-visible">
-          {CONFETTI_PIECES.map((p, idx) => (
-            <span
-              key={idx}
-              className="ty-float absolute top-6 text-base select-none sm:text-lg"
-              style={
-                {
-                  left: p.left,
-                  animationDelay: p.delay,
-                  "--dur": p.duration,
-                } as React.CSSProperties
-              }
-            >
-              {p.emoji}
-            </span>
-          ))}
-        </div>
-
-        {/* Selo animado de confirmação */}
+      <main className="relative z-10 mx-auto flex max-w-lg flex-col items-center px-4 pt-8 pb-16 text-center sm:px-6 sm:pt-12">
+        {/* Selo de confirmação (sem ondas) */}
         <div className="ty-pop relative flex items-center justify-center">
-          <span
-            aria-hidden="true"
-            className="ty-ring absolute inset-0 rounded-full border-2 border-emerald-400/70"
-          />
-          <div className="relative flex size-20 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_0_35px_rgba(16,185,129,0.45)] sm:size-24">
+          <div className="relative flex size-20 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_10px_28px_rgba(16,185,129,0.35)] sm:size-24">
             <Check className="size-10 stroke-[3] sm:size-12" />
           </div>
           <span
@@ -132,9 +95,9 @@ export function AgradecimentoPage() {
           </span>
         </div>
 
-        {/* Pill de status ao vivo */}
+        {/* Pill de status */}
         <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold tracking-wide text-emerald-300 uppercase">
-          <span className="size-2 rounded-full bg-emerald-400 motion-safe:animate-ping" aria-hidden="true" />
+          <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
           <span>Pedido Confirmado</span>
         </div>
 
@@ -142,17 +105,17 @@ export function AgradecimentoPage() {
         <h1 className="mt-4 font-display text-3xl font-bold leading-tight text-snow sm:text-4xl">
           {childFirstName ? (
             <>
-              A magia para <span className="text-gold">{childFirstName}</span> já começou! ✨
+              A magia para <span className="text-gold">{childFirstName}</span> já começou!
             </>
           ) : (
             <>
-              Obrigado! A magia do Natal <span className="text-gold">já começou!</span> ✨
+              Obrigado! A magia do Natal <span className="text-gold">já começou!</span>
             </>
           )}
         </h1>
 
         <p className="mt-2.5 max-w-md text-sm leading-relaxed text-snow/80 sm:text-base">
-          O Papai Noel já recebeu o seu pedido aqui na Oficina do Polo Norte. 🎄
+          O Papai Noel já recebeu o seu pedido aqui na Oficina do Polo Norte.
         </p>
 
         {/* Barra de progresso dinâmica em 3 passos */}
@@ -174,7 +137,7 @@ export function AgradecimentoPage() {
                   <span
                     className={`flex size-7 items-center justify-center rounded-full border text-xs font-extrabold transition-all duration-500 ${
                       active
-                        ? "scale-105 border-gold bg-emerald-500 text-white shadow-[0_0_14px_rgba(16,185,129,0.5)]"
+                        ? "scale-105 border-gold bg-emerald-500 text-white shadow-[0_0_14px_rgba(16,185,129,0.45)]"
                         : "border-snow/25 bg-night text-snow/50"
                     }`}
                   >
@@ -201,36 +164,37 @@ export function AgradecimentoPage() {
           </p>
 
           <p className="mt-2.5 text-base font-bold leading-snug text-snow sm:text-lg">
-            Clique no botão abaixo para receber o <span className="text-gold">Vídeo + Carta</span> direto no seu WhatsApp 👇
+            Clique no botão abaixo para solicitar o recebimento do{" "}
+            <span className="text-gold">Vídeo + Carta</span> pelo WhatsApp
           </p>
 
           <a
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="ty-wa-btn shine mt-5 inline-flex min-h-15 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-[#25D366] to-[#16a34a] px-5 py-4 text-base font-extrabold text-white transition hover:brightness-110 active:scale-[0.98] sm:text-lg"
+            className="chamada-response chamada-primary ty-wa-pill relative mt-5 inline-flex items-center justify-center gap-2.5 overflow-hidden text-lg"
           >
             <MessageCircle className="size-6 shrink-0 fill-current" aria-hidden="true" />
-            <span>Receber Vídeo + Carta no WhatsApp</span>
+            <span>Ir para o WhatsApp</span>
           </a>
 
           <p className="mt-3 text-xs text-snow/70">
-            Atendimento rápido direto da Oficina do Polo Norte 🧝✨
+            Atendimento rápido direto da Oficina do Polo Norte
           </p>
         </div>
 
-        {/* Botão secundário: Fazer para outra criança */}
-        <div className="mt-5 w-full">
+        {/* Botão secundário vermelho no mesmo estilo dos botões do funil */}
+        <div className="mt-6 w-full">
           <Link
             to="/chamada"
-            className="inline-flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl border border-gold/55 bg-night-deep/75 px-5 py-3.5 text-sm font-bold text-gold transition hover:border-gold hover:bg-gold/10 active:scale-[0.98] sm:text-base"
+            className="chamada-response relative inline-flex items-center justify-center gap-2 overflow-hidden text-base sm:text-lg"
           >
             <Gift className="size-5 shrink-0" aria-hidden="true" />
-            <span>Fazer para outra criança 🎅</span>
+            <span>Fazer para outra criança</span>
           </Link>
         </div>
 
-        <p className="mt-6 font-script text-3xl text-gold/90">Feliz Natal!</p>
+        <p className="mt-7 font-script text-3xl text-gold/90">Feliz Natal!</p>
       </main>
 
       <div className="relative z-10 border-t border-snow/10 bg-night-deep/85">

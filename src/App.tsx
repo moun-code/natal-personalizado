@@ -45,7 +45,13 @@ function RouteObserver() {
 
 function ConditionalMagicLayer() {
   const { pathname } = useLocation();
-  if (pathname.startsWith("/chamada") || pathname.startsWith("/ligacao")) return null;
+  if (
+    pathname.startsWith("/chamada") ||
+    pathname.startsWith("/ligacao") ||
+    pathname.startsWith("/agradecimento")
+  ) {
+    return null;
+  }
   return (
     <Suspense fallback={null}>
       <MagicLayer />
