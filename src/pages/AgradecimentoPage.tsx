@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Gift, MessageCircle, Sparkles } from "lucide-react";
 import { Snowfall } from "@/components/Snowfall";
-import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
+import { SiteFooter } from "@/components/SiteHeader";
 import { getSiteConfig } from "@/config/siteConfig";
 import { getOrder } from "@/lib/orderStore";
 
@@ -73,26 +73,19 @@ export function AgradecimentoPage() {
       `}</style>
 
       <Snowfall density={0.22} />
-      <SiteHeader tone="night" />
 
       {/* Brilho dourado sutil no fundo */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute top-24 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl"
+        className="pointer-events-none absolute top-20 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl"
       />
 
-      <main className="relative z-10 mx-auto flex max-w-lg flex-col items-center px-4 pt-8 pb-16 text-center sm:px-6 sm:pt-12">
-        {/* Selo de confirmação (sem ondas) */}
+      <main className="relative z-10 mx-auto flex max-w-lg flex-col items-center px-4 pt-12 pb-16 text-center sm:px-6 sm:pt-16">
+        {/* Selo de confirmação */}
         <div className="ty-pop relative flex items-center justify-center">
           <div className="relative flex size-20 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_10px_28px_rgba(16,185,129,0.35)] sm:size-24">
             <Check className="size-10 stroke-[3] sm:size-12" />
           </div>
-          <span
-            aria-hidden="true"
-            className="absolute -right-2 -bottom-1 flex size-9 items-center justify-center rounded-full border border-gold/70 bg-night-deep text-lg shadow-md"
-          >
-            🎅
-          </span>
         </div>
 
         {/* Pill de status */}
@@ -183,13 +176,13 @@ export function AgradecimentoPage() {
           </p>
         </div>
 
-        {/* Botão secundário vermelho no mesmo estilo dos botões do funil */}
-        <div className="mt-6 w-full">
+        {/* Botão secundário vermelho compacto no mesmo estilo dos botões do funil */}
+        <div className="mt-6 flex w-full justify-center">
           <Link
             to="/chamada"
-            className="chamada-response relative inline-flex items-center justify-center gap-2 overflow-hidden text-base sm:text-lg"
+            className="chamada-response relative inline-flex !min-h-11 !w-auto items-center justify-center gap-2 overflow-hidden !px-6 !py-2.5 !text-sm"
           >
-            <Gift className="size-5 shrink-0" aria-hidden="true" />
+            <Gift className="size-4 shrink-0" aria-hidden="true" />
             <span>Fazer para outra criança</span>
           </Link>
         </div>
