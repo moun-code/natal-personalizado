@@ -4,7 +4,7 @@ import { Check, Gift, MessageCircle, Sparkles } from "lucide-react";
 import { Snowfall } from "@/components/Snowfall";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { getSiteConfig } from "@/config/siteConfig";
-import { getLastOrder } from "@/lib/orderStore";
+import { getOrder } from "@/lib/orderStore";
 
 const CONFETTI_PIECES = [
   { left: "10%", delay: "0s", duration: "3.2s", emoji: "✨" },
@@ -17,7 +17,7 @@ const CONFETTI_PIECES = [
 
 export function AgradecimentoPage() {
   const cfg = getSiteConfig();
-  const lastOrder = getLastOrder();
+  const lastOrder = getOrder();
   const childFirstName = lastOrder?.children?.[0]?.childName?.trim().split(/\s+/)[0] || "";
 
   // Animação dinâmica de progresso da oficina (1 -> 2 -> 3)
@@ -35,7 +35,7 @@ export function AgradecimentoPage() {
   // Monta URL do WhatsApp com mensagem pronta (usa número do siteConfig, ?whats=... ou ENV se houver)
   const queryWhats =
     typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("whats") || "" : "";
-  const envWhats = (import.meta.env.VITE_WHATSAPP_NUMBER as string | undefined) || "";
+  const envWhats = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_WHATSAPP_NUMBER || "";
   const rawPhone = (queryWhats || cfg.supportWhatsapp || envWhats).replace(/\D/g, "");
   const normalizedPhone =
     rawPhone && !rawPhone.startsWith("55") && (rawPhone.length === 10 || rawPhone.length === 11)
