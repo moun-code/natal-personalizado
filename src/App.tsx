@@ -14,6 +14,9 @@ const ObrigadoPage = lazy(() => import("@/pages/ObrigadoPage").then((m) => ({ de
 const ObrigadoProvisorioPage = lazy(() =>
   import("@/pages/ObrigadoPage").then((m) => ({ default: m.ObrigadoProvisorioPage }))
 );
+const AgradecimentoPage = lazy(() =>
+  import("@/pages/AgradecimentoPage").then((m) => ({ default: m.AgradecimentoPage }))
+);
 const VideoPage = lazy(() => import("@/pages/VideoPage").then((m) => ({ default: m.VideoPage })));
 const LigacaoPage = lazy(() => import("@/pages/LigacaoPage").then((m) => ({ default: m.LigacaoPage })));
 const AvaliarPage = lazy(() => import("@/pages/ExtrasPages").then((m) => ({ default: m.AvaliarPage })));
@@ -73,6 +76,7 @@ export function App() {
           <Route path="/obrigado" element={<ObrigadoPage />} />
           <Route path="/obrigado/:orderId" element={<ObrigadoPage />} />
           <Route path="/obrigado-provisorio" element={<ObrigadoProvisorioPage />} />
+          <Route path="/agradecimento" element={<AgradecimentoPage />} />
           <Route path="/video" element={<VideoPage />} />
           <Route path="/video/:orderId" element={<VideoPage />} />
           <Route path="/ligacao" element={<LigacaoPage />} />

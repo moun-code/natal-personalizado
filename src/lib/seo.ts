@@ -53,9 +53,9 @@ export function getRouteSeoMeta(pathname: string): RouteSeoMeta {
       noindex: true,
     };
   }
-  if (pathname.startsWith("/obrigado")) {
+  if (pathname.startsWith("/obrigado") || pathname.startsWith("/agradecimento")) {
     return {
-      title: "Pedido Confirmado! — Papai Noel Mágico",
+      title: "Pedido Confirmado! 🎅 — Papai Noel Mágico",
       description: "Seu pedido foi recebido na oficina do Polo Norte.",
       noindex: true,
     };
