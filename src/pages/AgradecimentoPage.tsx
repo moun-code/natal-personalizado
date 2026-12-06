@@ -27,7 +27,7 @@ export function AgradecimentoPage() {
   const queryWhats =
     typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("whats") || "" : "";
   const envWhats = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_WHATSAPP_NUMBER || "";
-  const rawPhone = (queryWhats || cfg.supportWhatsapp || envWhats).replace(/\D/g, "");
+  const rawPhone = (queryWhats || cfg.supportWhatsapp || envWhats || "5513997609737").replace(/\D/g, "");
   const normalizedPhone =
     rawPhone && !rawPhone.startsWith("55") && (rawPhone.length === 10 || rawPhone.length === 11)
       ? `55${rawPhone}`
