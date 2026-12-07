@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Gift, MessageCircle, Sparkles } from "lucide-react";
+import { Check, Gift, LoaderCircle, MessageCircle, Sparkles } from "lucide-react";
 import { Snowfall } from "@/components/Snowfall";
 import { SiteFooter } from "@/components/SiteHeader";
 import { getSiteConfig } from "@/config/siteConfig";
@@ -8,7 +8,16 @@ import { getOrder } from "@/lib/orderStore";
 
 export function AgradecimentoPage() {
   const cfg = getSiteConfig();
-  const lastOrder = getOrder();
+  const searchParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const queryOrderId = (
+    searchParams?.get("pedido") ||
+    searchParams?.get("orderId") ||
+    searchParams?.get("sck") ||
+    searchParams?.get("id") ||
+    ""
+  ).trim();
+  const lastOrder = getOrder(queryOrderId || undefined) || getOrder();
+  const effectiveOrderId = queryOrderId || lastOrder?.orderId || "";
   const childFirstName = lastOrder?.children?.[0]?.childName?.trim().split(/\s+/)[0] || "";
 
   // Animação dinâmica de progresso da oficina (1 -> 2 -> 3)
@@ -23,25 +32,67 @@ export function AgradecimentoPage() {
     };
   }, []);
 
-  // Monta URL do WhatsApp com mensagem pronta (usa número do siteConfig, ?whats=... ou ENV se houver)
-  const queryWhats =
-    typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("whats") || "" : "";
+  // Número fixo atual como reserva (fallback)
+  const queryWhats = searchParams?.get("whats") || "";
   const envWhats = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_WHATSAPP_NUMBER || "";
-  const rawPhone = (queryWhats || cfg.supportWhatsapp || envWhats || "5513996650781").replace(/\D/g, "");
-  const normalizedPhone =
-    rawPhone && !rawPhone.startsWith("55") && (rawPhone.length === 10 || rawPhone.length === 11)
-      ? `55${rawPhone}`
-      : rawPhone;
+  const rawFallbackPhone = (queryWhats || cfg.supportWhatsapp || envWhats || "5513996650781").replace(/\D/g, "");
+  const fallbackPhone =
+    rawFallbackPhone && !rawFallbackPhone.startsWith("55") && (rawFallbackPhone.length === 10 || rawFallbackPhone.length === 11)
+      ? `55${rawFallbackPhone}`
+      : rawFallbackPhone;
+
+  const [resolvedPhone, setResolvedPhone] = useState<string>(fallbackPhone);
+  const [loadingPhone, setLoadingPhone] = useState<boolean>(true);
+  const phonePromiseRef = useRef<Promise<string> | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    if (!phonePromiseRef.current) {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 2000);
+      const apiUrl = `https://operacao.crazymanpromos.tech/api/numero?pedido=${encodeURIComponent(effectiveOrderId)}`;
+
+      phonePromiseRef.current = fetch(apiUrl, {
+        method: "GET",
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      })
+        .then(async (res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = (await res.json()) as { linha?: string; numero?: string };
+          const apiDigits = String(data?.numero || "").replace(/\D/g, "");
+          if (apiDigits.length < 10) throw new Error("Número inválido");
+          return !apiDigits.startsWith("55") && (apiDigits.length === 10 || apiDigits.length === 11)
+            ? `55${apiDigits}`
+            : apiDigits;
+        })
+        .catch(() => fallbackPhone)
+        .finally(() => {
+          window.clearTimeout(timeoutId);
+        });
+    }
+
+    void phonePromiseRef.current.then((num) => {
+      if (!active) return;
+      setResolvedPhone(num || fallbackPhone);
+      setLoadingPhone(false);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [effectiveOrderId, fallbackPhone]);
 
   const waMessageParts = [
     "Olá! 🎅 Acabei de efetuar o pagamento do Vídeo + Carta do Papai Noel e gostaria de solicitar o recebimento do meu pedido por aqui!",
   ];
   if (childFirstName) waMessageParts.push(`Criança: ${childFirstName}`);
-  if (lastOrder?.orderId) waMessageParts.push(`Pedido: ${lastOrder.orderId}`);
-  const waText = encodeURIComponent(waMessageParts.join("\n"));
-  const whatsappUrl = normalizedPhone
-    ? `https://wa.me/${normalizedPhone}?text=${waText}`
-    : `https://wa.me/?text=${waText}`;
+  if (effectiveOrderId) waMessageParts.push(`Pedido: ${effectiveOrderId}`);
+  const mensagem = waMessageParts.join("\n");
+  const whatsappUrl = resolvedPhone
+    ? `https://wa.me/${resolvedPhone}?text=${encodeURIComponent(mensagem)}`
+    : `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
 
   const steps = [
     { id: 1, label: "Pagamento aprovado" },
@@ -162,13 +213,28 @@ export function AgradecimentoPage() {
           </p>
 
           <a
-            href={whatsappUrl}
+            href={loadingPhone ? undefined : whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="chamada-response chamada-primary ty-wa-pill relative mt-5 inline-flex items-center justify-center gap-2.5 overflow-hidden text-lg"
+            aria-disabled={loadingPhone}
+            onClick={(e) => {
+              if (loadingPhone) e.preventDefault();
+            }}
+            className={`chamada-response chamada-primary ty-wa-pill relative mt-5 inline-flex items-center justify-center gap-2.5 overflow-hidden text-lg ${
+              loadingPhone ? "pointer-events-none opacity-75" : ""
+            }`}
           >
-            <MessageCircle className="size-6 shrink-0 fill-current" aria-hidden="true" />
-            <span>Ir para o WhatsApp</span>
+            {loadingPhone ? (
+              <>
+                <LoaderCircle className="size-6 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+                <span>Carregando...</span>
+              </>
+            ) : (
+              <>
+                <MessageCircle className="size-6 shrink-0 fill-current" aria-hidden="true" />
+                <span>Ir para o WhatsApp</span>
+              </>
+            )}
           </a>
 
           <p className="mt-3 text-xs text-snow/70">
