@@ -659,6 +659,9 @@ export function PedidoPage() {
                     onChange={(e) => updateField("phone", formatPhoneMask(e.target.value, form.dialCode))}
                   />
                 </div>
+                <p className="mt-1.5 text-xs font-semibold leading-snug text-brand">
+                  ⚠️ Digite o mesmo número do celular que você está usando agora.
+                </p>
                 {errors.phone ? <p className="mt-1.5 text-sm text-destructive">{errors.phone}</p> : null}
               </div>
             </div>

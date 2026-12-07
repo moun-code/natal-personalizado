@@ -2391,19 +2391,24 @@ Papai Noel 🎅`
                   onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
                   className={fieldCls}
                 />
-                <input
-                  id="ch-phone"
-                  aria-label="WhatsApp com DDD"
-                  data-clarity-mask="true"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel-national"
-                  value={form.phone}
-                  onFocus={scrollFieldIntoView}
-                  onChange={(e) => setForm((prev) => ({ ...prev, phone: formatPhoneMask(e.target.value, "+55") }))}
-                  placeholder="Digite seu WhatsApp com DDD: (11) 91234-5678"
-                  className={fieldCls}
-                />
+                <div>
+                  <input
+                    id="ch-phone"
+                    aria-label="WhatsApp com DDD"
+                    data-clarity-mask="true"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel-national"
+                    value={form.phone}
+                    onFocus={scrollFieldIntoView}
+                    onChange={(e) => setForm((prev) => ({ ...prev, phone: formatPhoneMask(e.target.value, "+55") }))}
+                    placeholder="Digite seu WhatsApp com DDD: (11) 91234-5678"
+                    className={fieldCls}
+                  />
+                  <p className="mt-1.5 text-xs font-semibold leading-snug text-gold">
+                    ⚠️ Digite o mesmo número do celular que você está usando agora.
+                  </p>
+                </div>
                 <p className="text-xs leading-snug opacity-80">
                   Usaremos seu WhatsApp só para avisos sobre este pedido, como lembrete de pagamento. Para parar, é só
                   responder SAIR.
