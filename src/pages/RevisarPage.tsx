@@ -284,6 +284,9 @@ export function RevisarPage() {
                     rows={14}
                     className="w-full resize-y rounded-md border-2 border-[color:var(--letter-ink)]/30 bg-[#fffaf0] p-4 font-display text-lg leading-[1.7] text-[color:var(--letter-ink)] outline-none focus:border-[color:var(--letter-ink)]"
                   />
+                  <p className="mt-2 text-xs font-semibold leading-snug text-brand">
+                    ✍️ Revise a escrita e evite abreviações para entendermos tudo direitinho — o Papai Noel falará exatamente como estiver escrito!
+                  </p>
                   <div className="mt-3 flex flex-wrap items-center justify-between gap-4">
                     <span className="text-sm">{editText.length} / 1.200 caracteres</span>
                     <div className="flex gap-2">

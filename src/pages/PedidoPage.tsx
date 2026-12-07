@@ -259,6 +259,9 @@ export function PedidoPage() {
                   onChange={(v) => updateField("childAge", v.replace(/\D/g, ""))}
                 />{" "}
                 anos.
+                <span className="mt-1 block font-body text-xs font-semibold leading-snug text-brand">
+                  ✍️ Confira a grafia do nome: o Papai Noel falará exatamente como você escrever!
+                </span>
               </p>
               <div>
                 <label className="block font-body text-sm font-semibold text-ink">
@@ -296,6 +299,9 @@ export function PedidoPage() {
                   maxLength={200}
                   onChange={(v) => updateField("giftWish", v)}
                 />
+                <span className="mt-1 block font-body text-xs font-semibold leading-snug text-brand">
+                  ✍️ Escreva corretamente e sem abreviações para entendermos bem — o Papai Noel falará do jeito que você escrever!
+                </span>
               </p>
               <div>
                 <label htmlFor="behaviorNote">e merece um elogio especial porque…</label>
@@ -308,6 +314,9 @@ export function PedidoPage() {
                   className="letter-blank mt-1 block w-full resize-none leading-[2.4rem]"
                   placeholder="Digite aqui o que ela fez de bonito (ex: ajudou o irmão, foi corajosa na escola)…"
                 />
+                <span className="mt-1.5 block font-body text-xs font-semibold leading-snug text-brand">
+                  ✍️ Escreva de forma clara e correta para entendermos tudo direitinho — o Papai Noel falará do jeito que você escrever!
+                </span>
                 {errors.behaviorNote ? (
                   <span className="block font-body text-sm leading-5 text-destructive">{errors.behaviorNote}</span>
                 ) : null}
@@ -344,6 +353,9 @@ export function PedidoPage() {
                     placeholder="Digite aqui a mensagem carinhosa..."
                   />
                 </div>
+                <p className="font-body text-xs font-semibold leading-snug text-brand sm:col-span-2">
+                  ✍️ Confira se escreveu tudo certinho e sem erros — o Papai Noel falará o recado do jeito que estiver escrito!
+                </p>
               </div>
             </div>
 
@@ -575,6 +587,9 @@ export function PedidoPage() {
                   }}
                   maxLength={80}
                 />
+                <p className="mt-1.5 text-xs font-semibold leading-snug text-brand">
+                  ✍️ Escreva certinho (ex.: Mamãe, Papai, Vovó Ana) — o Papai Noel falará do jeito que você escrever!
+                </p>
                 {errors.relationship ? <p className="mt-1.5 text-sm text-destructive">{errors.relationship}</p> : null}
               </div>
 

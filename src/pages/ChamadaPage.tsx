@@ -2086,23 +2086,28 @@ Papai Noel 🎅`
                   void handleStepName();
                 }}
               >
-                <input
-                  id="ch-name"
-                  aria-label="Nome da criança"
-                  placeholder="Digite aqui o nome da criança..."
-                  data-clarity-mask="true"
-                  autoComplete="off"
-                  maxLength={80}
-                  value={form.name}
-                  onFocus={scrollFieldIntoView}
-                  onChange={(e) => {
-                    if (e.target.value.trim().length > 0) {
-                      trackFunnelEvent("inicio_formulario", "chamada");
-                    }
-                    setForm((prev) => ({ ...prev, name: e.target.value }));
-                  }}
-                  className={fieldCls}
-                />
+                <div>
+                  <input
+                    id="ch-name"
+                    aria-label="Nome da criança"
+                    placeholder="Digite aqui o nome da criança..."
+                    data-clarity-mask="true"
+                    autoComplete="off"
+                    maxLength={80}
+                    value={form.name}
+                    onFocus={scrollFieldIntoView}
+                    onChange={(e) => {
+                      if (e.target.value.trim().length > 0) {
+                        trackFunnelEvent("inicio_formulario", "chamada");
+                      }
+                      setForm((prev) => ({ ...prev, name: e.target.value }));
+                    }}
+                    className={fieldCls}
+                  />
+                  <p className="mt-1.5 text-xs font-semibold leading-snug text-gold">
+                    ✍️ Confira se escreveu certinho: o Papai Noel vai falar o nome exatamente como você digitar!
+                  </p>
+                </div>
                 <div>
                   <p className="mb-2 text-center text-xs font-bold tracking-wider text-snow/90 uppercase">
                     Gênero da Criança *
@@ -2199,17 +2204,22 @@ Papai Noel 🎅`
                     );
                   })}
                 </div>
-                <input
-                  id="ch-gift"
-                  aria-label="O que pediu de presente?"
-                  placeholder="Digite aqui o presente pedido..."
-                  data-clarity-mask="true"
-                  maxLength={200}
-                  value={form.gift}
-                  onFocus={scrollFieldIntoView}
-                  onChange={(e) => setForm((prev) => ({ ...prev, gift: e.target.value }))}
-                  className={fieldCls}
-                />
+                <div>
+                  <input
+                    id="ch-gift"
+                    aria-label="O que pediu de presente?"
+                    placeholder="Digite aqui o presente pedido..."
+                    data-clarity-mask="true"
+                    maxLength={200}
+                    value={form.gift}
+                    onFocus={scrollFieldIntoView}
+                    onChange={(e) => setForm((prev) => ({ ...prev, gift: e.target.value }))}
+                    className={fieldCls}
+                  />
+                  <p className="mt-1.5 text-xs font-semibold leading-snug text-gold">
+                    ✍️ Escreva corretamente e sem abreviações para entendermos bem — o Papai Noel falará do jeito que você escrever!
+                  </p>
+                </div>
                 <Button variant="ghost" type="submit" className={primaryBtnCls}>
                   Contar para o Papai Noel
                 </Button>
@@ -2237,18 +2247,23 @@ Papai Noel 🎅`
                     </Button>
                   ))}
                 </div>
-                <textarea
-                  id="ch-praise"
-                  aria-label="O que fez de bonito este ano?"
-                  placeholder="Digite aqui o que ela fez de bonito este ano..."
-                  data-clarity-mask="true"
-                  rows={2}
-                  maxLength={400}
-                  value={form.praise}
-                  onFocus={scrollFieldIntoView}
-                  onChange={(e) => setForm((prev) => ({ ...prev, praise: e.target.value }))}
-                  className={`${fieldCls} py-3`}
-                />
+                <div>
+                  <textarea
+                    id="ch-praise"
+                    aria-label="O que fez de bonito este ano?"
+                    placeholder="Digite aqui o que ela fez de bonito este ano..."
+                    data-clarity-mask="true"
+                    rows={2}
+                    maxLength={400}
+                    value={form.praise}
+                    onFocus={scrollFieldIntoView}
+                    onChange={(e) => setForm((prev) => ({ ...prev, praise: e.target.value }))}
+                    className={`${fieldCls} py-3`}
+                  />
+                  <p className="mt-1.5 text-xs font-semibold leading-snug text-gold">
+                    ✍️ Escreva corretamente e de forma clara para entendermos tudo — o Papai Noel falará do jeito que você escrever!
+                  </p>
+                </div>
                 <Button variant="ghost" type="submit" className={primaryBtnCls}>
                   Contar para o Papai Noel
                 </Button>
@@ -2294,9 +2309,14 @@ Papai Noel 🎅`
                     onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
                     className={`${fieldCls} py-3`}
                   />
-                  <p className="mt-1 text-right text-xs text-snow/70" aria-live="polite">
-                    {form.note.length}/160
-                  </p>
+                  <div className="mt-1.5 flex items-start justify-between gap-2">
+                    <p className="text-xs font-semibold leading-snug text-gold">
+                      ✍️ Escreva certinho e sem abreviações para entendermos bem — o Papai Noel falará do jeito que você escrever!
+                    </p>
+                    <p className="shrink-0 text-right text-xs text-snow/70" aria-live="polite">
+                      {form.note.length}/160
+                    </p>
+                  </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
                   <Button variant="ghost" type="button" className={secondaryBtnCls} onClick={() => void handleStepNote(true)}>
@@ -2359,24 +2379,29 @@ Papai Noel 🎅`
                   onChange={(e) => setForm((prev) => ({ ...prev, customerName: e.target.value }))}
                   className={fieldCls}
                 />
-                <input
-                  id="ch-relationship"
-                  aria-label="O que você é da criança?"
-                  placeholder="O que você é da criança? (ex.: Mamãe, Papai, Vovó Ana)"
-                  data-clarity-mask="true"
-                  autoComplete="off"
-                  maxLength={80}
-                  value={form.noteSender || form.relationship}
-                  onFocus={scrollFieldIntoView}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      noteSender: e.target.value,
-                      relationship: e.target.value,
-                    }))
-                  }
-                  className={fieldCls}
-                />
+                <div>
+                  <input
+                    id="ch-relationship"
+                    aria-label="O que você é da criança?"
+                    placeholder="O que você é da criança? (ex.: Mamãe, Papai, Vovó Ana)"
+                    data-clarity-mask="true"
+                    autoComplete="off"
+                    maxLength={80}
+                    value={form.noteSender || form.relationship}
+                    onFocus={scrollFieldIntoView}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        noteSender: e.target.value,
+                        relationship: e.target.value,
+                      }))
+                    }
+                    className={fieldCls}
+                  />
+                  <p className="mt-1.5 text-xs font-semibold leading-snug text-gold">
+                    ✍️ Escreva certinho (ex.: Mamãe, Papai, Vovó Ana) — o Papai Noel falará do jeito que você escrever!
+                  </p>
+                </div>
                 <input
                   id="ch-email"
                   aria-label="E-mail"
