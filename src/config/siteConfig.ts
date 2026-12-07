@@ -85,7 +85,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   checkoutVariant: "B_cakto",
   externalCheckoutUrl: "https://pay.cakto.com.br/352cat3_1368528",
   showPriceInChamadaCta: false,
-  supportWhatsapp: "5513997609737",
+  supportWhatsapp: "5513996650781",
   supportEmail: "contato@papainoelmagico.com.br",
   pixKey: "contato@papainoelmagico.com.br",
   pixMerchantName: "PAPAI NOEL MAGICO",
@@ -123,7 +123,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
   },
 };
 
-const CONFIG_STORAGE_KEY = "mpn:admin-config-v6";
+const CONFIG_STORAGE_KEY = "mpn:admin-config-v7";
 
 export function getSiteConfig(): SiteConfig {
   try {
