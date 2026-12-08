@@ -40,7 +40,7 @@ export function TrustFaq({
     ],
     [
       "Quando recebo o vídeo?",
-      "Direto no seu WhatsApp, no mesmo dia após a confirmação do pagamento! Como cada vídeo é feito manualmente e 100% personalizado para o seu caso, produzimos um por um por ordem de chegada.",
+      "Após a confirmação do pagamento, você recebe tudo direto no seu WhatsApp.",
     ],
     [
       "Como pago? É seguro?",

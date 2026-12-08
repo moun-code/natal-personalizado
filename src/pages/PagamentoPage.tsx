@@ -672,10 +672,7 @@ export function PagamentoPage() {
                     <span className="text-pk-red">✓</span> Fala o nome e lê a cartinha
                   </li>
                   <li>
-                    <span className="text-pk-red">✓</span> Feito manualmente · 100% personalizado
-                  </li>
-                  <li>
-                    <span className="text-pk-red">✓</span> Entrega no mesmo dia direto no WhatsApp
+                    <span className="text-pk-red">✓</span> Recebe tudo no WhatsApp
                   </li>
                   <li>
                     <span className="text-pk-red">✓</span> Assista e baixe quando quiser

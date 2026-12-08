@@ -181,7 +181,7 @@ export function HomePage() {
             <CreateLetterCta className="mt-5 w-full max-w-[540px]" />
             <p className="mt-2 text-sm font-semibold text-gold">{FREE_LETTER_BADGE}</p>
             <p className="mt-3 text-xs text-snow/85 sm:text-sm">
-              {formatCurrencyBRL(cfg.prices.video)} • feito manualmente e 100% personalizado • entrega no mesmo dia no WhatsApp
+              {formatCurrencyBRL(cfg.prices.video)} • recebe tudo no WhatsApp • pagamento por Pix ou cartão
             </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-snow/75">
@@ -224,8 +224,8 @@ export function HomePage() {
               },
               {
                 Icon: Mail,
-                title: "Receba no mesmo dia no WhatsApp",
-                text: "Após o pagamento, seu vídeo é feito manualmente e 100% personalizado para o seu caso, sendo entregue no mesmo dia direto no seu WhatsApp.",
+                title: "Recebe tudo no WhatsApp",
+                text: "Após o pagamento, você recebe tudo direto no seu WhatsApp.",
               },
             ].map((item, idx) => (
               <li key={item.title} className="text-center">
