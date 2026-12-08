@@ -40,7 +40,7 @@ export function TrustFaq({
     ],
     [
       "Quando recebo o vídeo?",
-      "Por link e e-mail após o pagamento. Normalmente fica pronto em minutos, mas pode levar algumas horas em períodos de muita procura.",
+      "Direto no seu WhatsApp, no mesmo dia após a confirmação do pagamento! Como cada vídeo é feito manualmente e 100% personalizado para o seu caso, produzimos um por um por ordem de chegada.",
     ],
     [
       "Como pago? É seguro?",

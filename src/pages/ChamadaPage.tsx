@@ -1642,7 +1642,7 @@ Papai Noel 🎅`
                 >
                   <Check className="size-3.5 stroke-[3]" />
                 </span>
-                <span>📱✉️ Chega no seu WhatsApp e e-mail em poucos minutos</span>
+                <span>📱 Entrega no mesmo dia direto no seu WhatsApp</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span
@@ -1694,7 +1694,10 @@ Papai Noel 🎅`
                   <span aria-hidden="true">🔒</span> Pagamento único
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
-                  <span aria-hidden="true">⚡</span> Acesso imediato
+                  <span aria-hidden="true">📲</span> Entrega no mesmo dia no WhatsApp
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/35 bg-gold/15 px-3 py-1.5 text-xs font-bold text-gold">
+                  <span aria-hidden="true">✍️</span> Feito manualmente · 100% personalizado
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
                   <span aria-hidden="true">♾️</span> Acesso vitalício
@@ -1704,15 +1707,17 @@ Papai Noel 🎅`
 
             <div className="mt-5 rounded-2xl border border-gold/60 bg-snow p-4 text-left text-sm leading-relaxed text-ink shadow-sm">
               <h3 className="font-display text-base font-bold text-brand sm:text-lg">
-                🎅 Cada vídeo é feito um por um
+                🎅 Cada vídeo é feito manualmente, um por um
               </h3>
               <p className="mt-2 text-ink/85">
-                Aqui na Oficina do Polo Norte, nenhum vídeo é igual ao outro. O Papai Noel lê cada cartinha com carinho
-                e prepara o recado de cada criança, um por vez.
+                Aqui na Oficina do Polo Norte, nenhum vídeo é igual ao outro: cada produção é feita{" "}
+                <strong className="text-ink">manualmente e 100% personalizada</strong> para o seu caso. O Papai Noel lê
+                a cartinha com carinho e grava o recado da sua criança, um por vez.
               </p>
               <p className="mt-2 text-ink/85">
-                Por isso, os pedidos são produzidos por ordem de chegada, e a produção fecha antes do Natal, para que
-                todos os vídeos cheguem a tempo da noite mais mágica do ano. ✨
+                Por isso, os pedidos são produzidos por ordem de chegada com{" "}
+                <strong className="text-ink">entrega no mesmo dia direto no seu WhatsApp</strong>, e a produção fecha
+                antes do Natal para que todos cheguem a tempo da noite mais mágica do ano. ✨
               </p>
               <p className="mt-3 text-base font-extrabold leading-snug text-brand sm:text-lg">
                 Garanta o recado do Papai Noel para a sua criança enquanto a Oficina ainda está aceitando pedidos. 🎄
