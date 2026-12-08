@@ -672,7 +672,7 @@ export function PagamentoPage() {
                     <span className="text-pk-red">✓</span> Fala o nome e lê a cartinha
                   </li>
                   <li>
-                    <span className="text-pk-red">✓</span> Recebe tudo no WhatsApp
+                    <span className="text-pk-red">✓</span> Recebe tudo no seu E-mail informado
                   </li>
                   <li>
                     <span className="text-pk-red">✓</span> Assista e baixe quando quiser

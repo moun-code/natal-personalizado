@@ -40,7 +40,7 @@ export function TrustFaq({
     ],
     [
       "Quando recebo o vídeo?",
-      "Após a confirmação do pagamento, você recebe tudo direto no seu WhatsApp.",
+      "Após a confirmação do pagamento, você recebe tudo direto no seu E-mail informado.",
     ],
     [
       "Como pago? É seguro?",
