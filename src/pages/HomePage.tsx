@@ -181,7 +181,7 @@ export function HomePage() {
             <CreateLetterCta className="mt-5 w-full max-w-[540px]" />
             <p className="mt-2 text-sm font-semibold text-gold">{FREE_LETTER_BADGE}</p>
             <p className="mt-3 text-xs text-snow/85 sm:text-sm">
-              {formatCurrencyBRL(cfg.prices.video)} • recebe tudo no seu E-mail informado • pagamento por Pix ou cartão
+              {formatCurrencyBRL(cfg.prices.video)} • 100% personalizado para sua criança - do começo ao fim do vídeo, tudinho! • entrega em menos de 24 horas no e-mail
             </p>
 
             <div className="mt-5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-snow/75">
@@ -224,8 +224,8 @@ export function HomePage() {
               },
               {
                 Icon: Mail,
-                title: "Recebe tudo no seu E-mail informado",
-                text: "Após o pagamento, você recebe tudo direto no seu E-mail informado.",
+                title: "Entrega em menos de 24 horas no e-mail",
+                text: "Após o pagamento, você recebe tudo direto no seu E-mail informado em menos de 24 horas.",
               },
             ].map((item, idx) => (
               <li key={item.title} className="text-center">

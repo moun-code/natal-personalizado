@@ -1642,7 +1642,7 @@ Papai Noel 🎅`
                 >
                   <Check className="size-3.5 stroke-[3]" />
                 </span>
-                <span>✉️ Recebe tudo no seu E-mail informado</span>
+                <span>✉️ Recebe tudo no seu E-mail informado em menos de 24 horas</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <span
@@ -1694,10 +1694,13 @@ Papai Noel 🎅`
                   <span aria-hidden="true">🔒</span> Pagamento único
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
-                  <span aria-hidden="true">✉️</span> Recebe tudo no seu E-mail informado
+                  <span aria-hidden="true">✉️</span> Entrega em menos de 24h no e-mail
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
                   <span aria-hidden="true">♾️</span> Acesso vitalício
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/15 px-3.5 py-1.5 text-xs font-bold text-gold">
+                  <span aria-hidden="true">✨</span> 100% personalizado para sua criança - do começo ao fim do vídeo, tudinho!
                 </span>
               </div>
             </div>

@@ -40,7 +40,7 @@ export function TrustFaq({
     ],
     [
       "Quando recebo o vídeo?",
-      "Após a confirmação do pagamento, você recebe tudo direto no seu E-mail informado.",
+      "Após a confirmação do pagamento, você recebe tudo direto no seu E-mail informado em menos de 24 horas.",
     ],
     [
       "Como pago? É seguro?",
