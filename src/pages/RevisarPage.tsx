@@ -158,7 +158,8 @@ export function RevisarPage() {
 
   const renderApproveButton = (extraCls = "") => (
     <Button
-      className={`cta-gold h-auto min-h-14 w-full whitespace-normal rounded-full px-5 py-4 text-lg font-bold hover:brightness-105 focus-visible:ring-4 focus-visible:ring-snow ${extraCls}`}
+      variant="festive"
+      className={`h-auto min-h-14 w-full whitespace-normal rounded-full px-6 py-4 text-[17px] font-extrabold focus-visible:ring-4 focus-visible:ring-gold ${extraCls}`}
       disabled={!!busyAction || editing || !currentChild?.scriptText}
       onClick={() => void handleApprove()}
     >
@@ -168,7 +169,7 @@ export function RevisarPage() {
   );
 
   const secondaryActionCls =
-    "h-auto min-h-12 justify-start gap-3 whitespace-normal rounded-xl border-2 border-snow/30 bg-snow/5 px-4 py-3 text-left text-base font-semibold text-snow hover:bg-snow/15 hover:text-snow focus-visible:ring-2 focus-visible:ring-gold";
+    "h-auto min-h-13 justify-start gap-3 whitespace-normal rounded-2xl border-[1.5px] border-[#e5dfd5] bg-white px-4 py-3 text-left text-[15px] font-bold text-ink shadow-[0_3.5px_0_#cfc7b8] hover:bg-[#fffefc] hover:text-ink active:translate-y-[2px] active:shadow-[0_1.5px_0_#cfc7b8] focus-visible:ring-2 focus-visible:ring-gold";
 
   const showMobileSticky = (scrolledPast || letterDone) && !bottomVisible && !editing;
 
@@ -345,9 +346,9 @@ export function RevisarPage() {
                 ) : (
                   <RefreshCw className="size-5 shrink-0" />
                 )}
-                <span>
+                 <span>
                   ✨ Pedir outra versão ao Papai Noel{" "}
-                  <span className="font-normal text-snow/80">
+                  <span className="font-medium text-muted-foreground">
                     ({Math.max(0, 3 - currentChild.regenerationCount)} de 3 restantes)
                   </span>
                 </span>
@@ -380,28 +381,30 @@ export function RevisarPage() {
             </section>
 
             <section
-              className="mt-10 rounded-3xl border border-snow/15 bg-night-deep/80 p-5 sm:p-8"
+              className="mt-10 rounded-3xl border border-snow/15 bg-night-deep/85 p-6 shadow-frame sm:p-8"
               aria-labelledby="receive-title"
             >
-              <h2 id="receive-title" className="font-display text-2xl font-semibold">
+              <h2 id="receive-title" className="font-display text-2xl font-extrabold">
                 O que <span className="text-gold">{firstName || "sua criança"}</span> vai receber
               </h2>
-              <ul className="mt-4 space-y-3 text-base text-snow">
+              <ul className="mt-4 space-y-3.5 text-[15.5px] leading-relaxed text-snow/95">
                 {[
                   `Um vídeo do Papai Noel falando o nome ${firstName || "sua criança"} e lendo esta carta`,
                   "Cerca de 45 segundos, no formato deitado (16:9)",
                   "Entrega por link e e-mail após o pagamento",
                   "Pode baixar e compartilhar no WhatsApp",
                 ].map((item) => (
-                  <li key={item} className="flex gap-3">
-                    <Check className="mt-0.5 size-5 shrink-0 text-gold" />
-                    {item}
+                  <li key={item} className="flex items-start gap-3">
+                    <span className="mt-0.5 inline-grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
+                      <Check className="size-3.5 stroke-[3]" />
+                    </span>
+                    <span>{item}</span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-5 flex items-baseline justify-between border-t border-snow/15 pt-4 text-lg">
+              <p className="mt-5 flex items-baseline justify-between border-t border-snow/15 pt-4 text-lg font-bold">
                 <span>Total</span>
-                <span className="font-display text-3xl font-bold text-gold">{formatCurrencyBRL(total)}</span>
+                <span className="font-display text-3xl font-extrabold text-gold">{formatCurrencyBRL(total)}</span>
               </p>
             </section>
 

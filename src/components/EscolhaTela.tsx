@@ -37,12 +37,19 @@ export function EscolhaTela({
         <div className="escolha-topo">
           {onVoltar ? (
             <button type="button" className="escolha-voltar" onClick={onVoltar} aria-label="Voltar">
-              <ChevronLeft className="size-5" />
+              <ChevronLeft className="size-5 stroke-[2.5]" />
             </button>
           ) : (
-            <span className="escolha-voltar" aria-hidden="true" />
+            <span className="escolha-voltar-vazio" aria-hidden="true" />
           )}
-          <div className="escolha-barra" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={passo}>
+          <div
+            className="escolha-barra"
+            role="progressbar"
+            aria-label="Progresso das perguntas"
+            aria-valuemin={1}
+            aria-valuemax={total}
+            aria-valuenow={passo}
+          >
             <span style={{ width: `${Math.round((passo / total) * 100)}%` }} />
           </div>
           <span className="escolha-passo">
@@ -51,31 +58,45 @@ export function EscolhaTela({
         </div>
 
         {resumo.length ? (
-          <ul className="escolha-resumo" aria-label="Suas escolhas até agora">
-            <li className="escolha-resumo-titulo">🎅 O vídeo do Papai Noel</li>
-            {resumo.map((r) => (
-              <li key={r}>
-                <Check className="size-3.5 stroke-[3]" aria-hidden="true" />
-                <span data-clarity-mask="true">{r}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="escolha-resumo-card">
+            <img
+              src="/videos/chamada/pt/poster/C01.webp"
+              alt=""
+              aria-hidden="true"
+              width={56}
+              height={70}
+              className="escolha-resumo-foto"
+            />
+            <ul className="escolha-resumo" aria-label="Suas escolhas até agora">
+              <li className="escolha-resumo-titulo">O vídeo do Papai Noel</li>
+              {resumo.map((r) => (
+                <li key={r}>
+                  <span className="escolha-resumo-check" aria-hidden="true">
+                    <Check className="size-3 stroke-[3.2]" />
+                  </span>
+                  <span data-clarity-mask="true">{r}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
 
-        <h2 className="escolha-titulo">{titulo}</h2>
-        {subtitulo ? <p className="escolha-subtitulo">{subtitulo}</p> : null}
+        <div className="escolha-cabecalho">
+          <h2 className="escolha-titulo">{titulo}</h2>
+          {subtitulo ? <p className="escolha-subtitulo">{subtitulo}</p> : null}
+        </div>
 
         {children}
 
         <div className="escolha-rodape">
-          <button type="button" className="chamada-response chamada-primary" disabled={continuarDesligado} onClick={onContinuar}>
-            {continuarRotulo}
-          </button>
           {onPular ? (
             <button type="button" className="escolha-pular" onClick={onPular}>
               Pular esta pergunta
             </button>
           ) : null}
+          <button type="button" className="escolha-cta" disabled={continuarDesligado} onClick={onContinuar}>
+            {continuarRotulo}
+          </button>
         </div>
       </div>
     </div>
@@ -89,15 +110,17 @@ export function GradeOpcoes({
   onEscolher,
   variante = "pilula",
   colunas = 2,
+  className = "",
 }: {
   opcoes: Opcao[];
   selecionados: string[];
   onEscolher: (codigo: string) => void;
   variante?: "cartao" | "linha" | "pilula";
   colunas?: 2 | 3 | 4;
+  className?: string;
 }) {
   return (
-    <div className={`escolha-grade escolha-${variante} escolha-col-${colunas}`}>
+    <div className={`escolha-grade escolha-${variante} escolha-col-${colunas} ${className}`.trim()}>
       {opcoes.map((o) => {
         const ativo = selecionados.includes(o.codigo);
         return (

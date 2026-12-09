@@ -10,11 +10,11 @@ import { getOrder, updateOrder } from "@/lib/orderStore";
 function LegalShell({ title, children }: { title: string; children: React.ReactNode }) {
   const isPrivacy = /Privacidade|Privacy|Privacidad/.test(title);
   return (
-    <div className="scene-night min-h-screen font-body">
-      <SiteHeader tone="night" />
-      <main className="mx-auto max-w-3xl px-5 pt-6 pb-16">
-        <article className="rounded-3xl bg-cream p-6 leading-relaxed text-ink shadow-frame sm:p-10 [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-semibold [&_li]:mt-1 [&_p]:mt-3 [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-5">
-          <h1 className="font-display text-3xl font-semibold">{title}</h1>
+    <div className="min-h-screen bg-cream font-body text-ink">
+      <SiteHeader />
+      <main className="mx-auto max-w-3xl px-5 pt-8 pb-16">
+        <article className="tactile-card p-6 text-[15.5px] leading-relaxed text-ink/90 sm:p-10 [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:text-ink [&_li]:mt-1.5 [&_p]:mt-3.5 [&_ul]:mt-3.5 [&_ul]:list-disc [&_ul]:pl-5">
+          <h1 className="font-display text-3xl font-extrabold text-ink sm:text-4xl">{title}</h1>
           {children}
           {isPrivacy ? (
             <>
@@ -30,7 +30,7 @@ function LegalShell({ title, children }: { title: string; children: React.ReactN
           ) : null}
         </article>
       </main>
-      <SiteFooter tone="night" />
+      <SiteFooter />
     </div>
   );
 }
@@ -194,27 +194,27 @@ export function CompletarPage() {
   };
 
   return (
-    <div className="scene-night min-h-screen">
-      <SiteHeader tone="night" />
+    <div className="min-h-screen bg-cream text-ink">
+      <SiteHeader />
       <main className="mx-auto max-w-xl px-4 py-10">
-        <form onSubmit={handleSubmit} className="rounded-lg bg-cream p-6 text-ink shadow-frame sm:p-8">
-          <h1 className="font-display text-3xl">Complete o pedido do Papai Noel</h1>
-          <p className="mt-3 text-ink/70">
+        <form onSubmit={handleSubmit} className="tactile-card p-6 sm:p-8">
+          <h1 className="font-display text-3xl font-extrabold">Complete o pedido do Papai Noel</h1>
+          <p className="mt-2.5 text-[15px] leading-relaxed text-muted-foreground">
             Seu pagamento foi confirmado. Escreva estes dados para criar a carta e revisá-la antes do vídeo.
           </p>
-          <label className="mt-6 block text-sm font-semibold">
+          <label className="mt-6 block text-sm font-bold">
             Nome da criança
             <input
               required
               minLength={2}
               maxLength={80}
               placeholder="Digite aqui o nome da criança..."
-              className="field mt-1 min-h-12"
+              className="field mt-1"
               value={childName}
               onChange={(e) => setChildName(e.target.value)}
             />
           </label>
-          <label className="mt-5 block text-sm font-semibold">
+          <label className="mt-5 block text-sm font-bold">
             Uma conquista deste ano
             <textarea
               required
@@ -227,29 +227,29 @@ export function CompletarPage() {
               onChange={(e) => setBehaviorNote(e.target.value)}
             />
           </label>
-          <label className="mt-5 flex items-start gap-3 text-sm">
+          <label className="mt-5 flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] border-[#e5dfd5] bg-[#faf7f2] p-3.5 text-sm leading-snug">
             <input
               type="checkbox"
               required
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-1 size-5"
+              className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]"
             />
             <span>
               Sou o pai, mãe ou responsável e autorizo usar estes dados para criar a carta e o vídeo personalizado.
             </span>
           </label>
           {err ? (
-            <p role="alert" className="mt-4 text-destructive">
+            <p role="alert" className="mt-4 text-sm font-semibold text-destructive">
               {err}
             </p>
           ) : null}
-          <Button type="submit" disabled={busy || !consent} className="mt-6 min-h-14 w-full">
+          <button type="submit" disabled={busy || !consent} className="tactile-cta mt-6">
             {busy ? "Salvando…" : "Criar a carta"}
-          </Button>
+          </button>
         </form>
       </main>
-      <SiteFooter tone="night" />
+      <SiteFooter />
     </div>
   );
 }
@@ -288,16 +288,18 @@ export function AvaliarPage() {
   };
 
   return (
-    <div className="scene-night min-h-screen">
-      <SiteHeader tone="night" />
-      <main className="mx-auto max-w-lg px-4 py-10 text-snow">
+    <div className="min-h-screen bg-cream text-ink">
+      <SiteHeader />
+      <main className="mx-auto max-w-lg px-4 py-10">
         {done ? (
-          <p role="status" className="text-center font-display text-2xl">
-            Obrigado! Sua avaliação foi recebida. 🎅
-          </p>
+          <div className="tactile-card p-8 text-center">
+            <p role="status" className="font-display text-2xl font-extrabold">
+              Obrigado! Sua avaliação foi recebida. 🎅
+            </p>
+          </div>
         ) : (
-          <>
-            <h1 className="font-display text-3xl font-semibold">Como foi a reação de {childFirst}?</h1>
+          <div className="tactile-card p-6 sm:p-8">
+            <h1 className="text-center font-display text-3xl font-extrabold">Como foi a reação de {childFirst}?</h1>
             <div role="radiogroup" aria-label="Escolha uma nota" className="mt-6 flex justify-center gap-2">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
@@ -305,15 +307,15 @@ export function AvaliarPage() {
                   type="button"
                   role="radio"
                   aria-checked={rating === n}
-                  aria-label={`${n}/5`}
+                  aria-label={`${n} de 5 estrelas`}
                   onClick={() => setRating(n)}
-                  className="grid size-12 place-items-center"
+                  className="grid size-12 cursor-pointer place-items-center rounded-2xl border-[1.5px] border-[#e5dfd5] bg-white shadow-[0_3px_0_#dfd8cc] transition active:translate-y-[1.5px]"
                 >
-                  <Star className={`size-10 text-gold ${n <= rating ? "fill-current" : ""}`} />
+                  <Star className={`size-7 text-amber-500 ${n <= rating ? "fill-current" : ""}`} />
                 </button>
               ))}
             </div>
-            <label className="mt-6 block text-sm">
+            <label className="mt-6 block text-sm font-bold">
               Comentário (opcional)
               <textarea
                 value={comment}
@@ -321,47 +323,48 @@ export function AvaliarPage() {
                 placeholder="Digite aqui seu comentário ou depoimento sobre a experiência..."
                 maxLength={600}
                 rows={4}
-                className="mt-1 w-full rounded-md border border-snow/30 bg-night-deep/70 p-3 text-base"
+                className="field mt-1"
               />
             </label>
-            <label className="mt-4 flex items-start gap-3 text-sm">
+            <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] border-[#e5dfd5] bg-[#faf7f2] p-3.5 text-sm leading-snug">
               <input
                 type="checkbox"
-                className="mt-0.5 size-5 shrink-0"
+                className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]"
                 checked={consent}
                 onChange={(e) => setConsent(e.target.checked)}
               />
               Autorizo publicar meu primeiro nome e meu comentário no site
             </label>
             {consent ? (
-              <label className="mt-3 block text-sm">
+              <label className="mt-4 block text-sm font-bold">
                 Seu primeiro nome
                 <input
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Digite aqui seu primeiro nome..."
                   maxLength={40}
-                  className="mt-1 w-full rounded-md border border-snow/30 bg-night-deep/70 p-3 text-base"
+                  className="field mt-1"
                 />
               </label>
             ) : null}
             {err ? (
-              <p role="alert" className="mt-3 text-sm text-gold">
+              <p role="alert" className="mt-3 text-sm font-semibold text-destructive">
                 {err}
               </p>
             ) : null}
-            <Button
-              className="cta-gold mt-6 min-h-14 w-full rounded-full text-lg font-bold"
+            <button
+              type="button"
+              className="tactile-cta mt-6"
               disabled={busy}
               onClick={handleSend}
             >
-              {busy ? <LoaderCircle className="motion-safe:animate-spin" /> : null}
+              {busy ? <LoaderCircle className="size-5 motion-safe:animate-spin" /> : null}
               Enviar avaliação
-            </Button>
-          </>
+            </button>
+          </div>
         )}
       </main>
-      <SiteFooter tone="night" />
+      <SiteFooter />
     </div>
   );
 }

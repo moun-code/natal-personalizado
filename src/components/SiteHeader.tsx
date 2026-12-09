@@ -19,7 +19,7 @@ export function WhatsAppSupportButton({ className = "" }: { className?: string }
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-current px-4 py-2 text-sm font-medium underline-offset-2 hover:underline ${className}`}
+      className={`inline-flex min-h-11 items-center gap-2 rounded-full border-[1.5px] border-current/35 px-4 py-2 text-sm font-bold tracking-[-0.01em] transition-colors hover:border-current hover:bg-current/5 ${className}`}
     >
       <MessageCircle className="size-4" aria-hidden="true" />
       Dúvidas? Fale no WhatsApp
@@ -31,19 +31,22 @@ export function SiteHeader({ tone = "light" }: { tone?: "light" | "night" }) {
   const isNight = tone === "night";
   const cfg = getSiteConfig();
   return (
-    <header className={isNight ? "relative z-20 text-snow" : "border-b border-border"}>
+    <header className={isNight ? "relative z-20 text-snow" : "border-b border-border bg-cream/95 backdrop-blur-xs"}>
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5">
         <Link to="/" className="flex min-w-0 items-center gap-2.5">
-          <span className="truncate font-display text-lg font-semibold tracking-tight sm:text-xl">
+          <span className="text-xl" aria-hidden="true">
+            🎅
+          </span>
+          <span className="truncate font-display text-lg font-extrabold tracking-[-0.02em] sm:text-xl">
             {cfg.brandName}
           </span>
         </Link>
         <Link
           to="/pedido"
-          className={`hidden shrink-0 rounded-full px-5 py-2.5 text-sm font-semibold transition-colors sm:inline-block ${
+          className={`hidden shrink-0 rounded-full px-5 py-2.5 text-sm font-bold tracking-[-0.01em] transition-all sm:inline-flex sm:min-h-11 sm:items-center ${
             isNight
-              ? "border border-gold/50 text-gold hover:bg-gold hover:text-night-deep"
-              : "bg-ink text-cream hover:bg-brand-deep"
+              ? "border-[1.5px] border-gold/60 bg-night-deep/50 text-gold hover:bg-gold hover:text-night-deep"
+              : "bg-brand text-white shadow-[0_3px_0_var(--brand-deep)] hover:brightness-105 active:translate-y-[1.5px]"
           }`}
         >
           Escrever para o Papai Noel
@@ -74,32 +77,37 @@ export function SiteFooter({ tone = "light" }: { tone?: "light" | "night" }) {
 
   return (
     <footer
-      className={`mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 pt-10 pb-20 text-sm sm:flex-row ${
-        tone === "night" ? "text-snow/70" : "text-muted-foreground"
+      className={`mx-auto flex max-w-6xl flex-col items-center justify-between gap-5 px-6 pt-10 pb-20 text-sm sm:flex-row ${
+        tone === "night" ? "text-snow/80" : "text-muted-foreground"
       }`}
     >
-      <span className={`font-display text-lg ${tone === "night" ? "text-snow" : "text-foreground"}`}>
+      <span className={`font-display text-lg font-extrabold tracking-[-0.02em] ${tone === "night" ? "text-snow" : "text-foreground"}`}>
         {cfg.brandName}
       </span>
-      <span className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-center">
         <span>Feito com carinho na Oficina do Polo Norte</span>
-        <Link to="/privacidade" className="underline">
+        <Link to="/privacidade" className="inline-flex min-h-9 items-center font-semibold underline underline-offset-4">
           Privacidade
         </Link>
-        <Link to="/termos" className="underline">
+        <Link to="/termos" className="inline-flex min-h-9 items-center font-semibold underline underline-offset-4">
           Termos
         </Link>
-        <Link to="/exclusao-de-dados" className="underline">
+        <Link to="/exclusao-de-dados" className="inline-flex min-h-9 items-center font-semibold underline underline-offset-4">
           Exclusão de dados
         </Link>
         <WhatsAppSupportButton />
-        <button type="button" className="underline" onClick={togglePrivacy} aria-pressed={optedOut}>
+        <button
+          type="button"
+          className="inline-flex min-h-9 cursor-pointer items-center font-semibold underline underline-offset-4"
+          onClick={togglePrivacy}
+          aria-pressed={optedOut}
+        >
           Preferências de privacidade{optedOut ? " (medição desligada — religar)" : ""}
         </button>
-        <Link to="/" lang="pt-BR">
+        <Link to="/" lang="pt-BR" className="inline-flex min-h-9 items-center font-semibold">
           🇧🇷 Brasil
         </Link>
-      </span>
+      </div>
     </footer>
   );
 }

@@ -5,6 +5,7 @@ import { Snowfall } from "@/components/Snowfall";
 import { SiteFooter } from "@/components/SiteHeader";
 import { getSiteConfig } from "@/config/siteConfig";
 import { getOrder } from "@/lib/orderStore";
+import { playQuizSound } from "@/lib/soundEffects";
 
 export function AgradecimentoPage() {
   const cfg = getSiteConfig();
@@ -24,6 +25,7 @@ export function AgradecimentoPage() {
   const [stage, setStage] = useState(1);
 
   useEffect(() => {
+    playQuizSound("festa");
     const t1 = window.setTimeout(() => setStage(2), 700);
     const t2 = window.setTimeout(() => setStage(3), 1500);
     return () => {
@@ -146,7 +148,7 @@ export function AgradecimentoPage() {
         </div>
 
         {/* Título principal */}
-        <h1 className="mt-4 font-display text-3xl font-bold leading-tight text-snow sm:text-4xl">
+        <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight text-snow sm:text-4xl">
           {childFirstName ? (
             <>
               A magia para <span className="text-gold">{childFirstName}</span> já começou!
@@ -158,16 +160,16 @@ export function AgradecimentoPage() {
           )}
         </h1>
 
-        <p className="mt-2.5 max-w-md text-sm leading-relaxed text-snow/80 sm:text-base">
+        <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-snow/85 sm:text-base">
           O Papai Noel já recebeu o seu pedido aqui na Oficina do Polo Norte.
         </p>
 
         {/* Barra de progresso dinâmica em 3 passos */}
-        <div className="mt-6 w-full rounded-2xl border border-gold/25 bg-night-deep/75 px-4 py-4 backdrop-blur-xs">
+        <div className="mt-6 w-full rounded-2xl border border-gold/30 bg-night-deep/80 px-4 py-4 backdrop-blur-xs">
           <div className="relative flex items-center justify-between">
             <div
               aria-hidden="true"
-              className="absolute top-3.5 right-6 left-6 h-0.5 bg-snow/15"
+              className="absolute top-3.5 right-6 left-6 h-0.5 bg-snow/20"
             />
             <div
               aria-hidden="true"
@@ -182,14 +184,14 @@ export function AgradecimentoPage() {
                     className={`flex size-7 items-center justify-center rounded-full border text-xs font-extrabold transition-all duration-500 ${
                       active
                         ? "scale-105 border-gold bg-emerald-500 text-white shadow-[0_0_14px_rgba(16,185,129,0.45)]"
-                        : "border-snow/25 bg-night text-snow/50"
+                        : "border-snow/35 bg-night text-snow/75"
                     }`}
                   >
                     {active ? <Check className="size-3.5 stroke-[3]" /> : s.id}
                   </span>
                   <span
-                    className={`text-[11px] leading-tight font-semibold transition-colors duration-500 ${
-                      active ? "text-snow" : "text-snow/50"
+                    className={`text-[11.5px] leading-tight font-semibold transition-colors duration-500 ${
+                      active ? "text-snow" : "text-snow/70"
                     }`}
                   >
                     {s.label}
@@ -201,8 +203,8 @@ export function AgradecimentoPage() {
         </div>
 
         {/* Card principal com CTA do WhatsApp */}
-        <div className="mt-6 w-full rounded-3xl border-2 border-dashed border-gold/75 bg-night-deep/90 p-5 shadow-frame sm:p-6">
-          <p className="inline-flex items-center gap-1.5 text-xs font-bold tracking-[0.2em] text-gold uppercase">
+        <div className="mt-6 w-full rounded-3xl border-2 border-dashed border-gold/80 bg-night-deep/90 p-5 shadow-frame sm:p-6">
+          <p className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-[0.2em] text-gold uppercase">
             <Sparkles className="size-3.5" aria-hidden="true" />
             Próximo passo
           </p>
@@ -237,18 +239,18 @@ export function AgradecimentoPage() {
             )}
           </a>
 
-          <p className="mt-3 text-xs text-snow/70">
+          <p className="mt-3 text-xs text-snow/80">
             Atendimento rápido direto da Oficina do Polo Norte
           </p>
         </div>
 
-        {/* Botão secundário vermelho compacto no mesmo estilo dos botões do funil */}
+        {/* Botão secundário tátil no estilo das opções de referência */}
         <div className="mt-6 flex w-full justify-center">
           <Link
             to="/chamada"
-            className="chamada-response relative inline-flex !min-h-11 !w-auto items-center justify-center gap-2 overflow-hidden !px-6 !py-2.5 !text-sm"
+            className="chamada-response chamada-response--white relative inline-flex !min-h-12 !w-auto items-center justify-center gap-2 overflow-hidden !px-7 !py-3 !text-sm"
           >
-            <Gift className="size-4 shrink-0" aria-hidden="true" />
+            <Gift className="size-4 shrink-0 text-brand" aria-hidden="true" />
             <span>Fazer para outra criança</span>
           </Link>
         </div>

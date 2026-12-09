@@ -66,11 +66,17 @@ export function CriandoPage() {
       <SiteHeader tone="night" />
 
       <main className="relative z-10 mx-auto flex max-w-2xl flex-col items-center px-6 pt-8 pb-20 text-center">
-        <p className="text-xs font-semibold tracking-[0.2em] text-gold uppercase">A Oficina do Papai Noel</p>
-        <h1 className="mt-[38vh] font-display text-3xl font-semibold leading-tight [text-shadow:0_2px_12px_var(--night-deep)] sm:mt-[30vh] sm:text-5xl">
+        <p className="rounded-full border border-gold/35 bg-night-deep/75 px-4 py-1 text-xs font-extrabold tracking-[0.2em] text-gold uppercase backdrop-blur-xs">
+          A Oficina do Papai Noel
+        </p>
+        <h1 className="mt-[34vh] font-display text-3xl font-extrabold leading-tight [text-shadow:0_2px_14px_var(--night-deep)] sm:mt-[28vh] sm:text-5xl">
           A oficina está trabalhando na sua resposta
         </h1>
-        <p role="status" aria-live="polite" className="mt-6 min-h-14 text-lg text-snow/85">
+        <p
+          role="status"
+          aria-live="polite"
+          className="mt-5 min-h-14 max-w-md rounded-2xl bg-night-deep/65 px-4 py-2.5 text-base font-medium leading-relaxed text-snow/95 backdrop-blur-xs sm:text-lg"
+        >
           {isPaid ? "Gravando o vídeo personalizado na oficina..." : messages[msgIdx]}
         </p>
 
@@ -90,7 +96,7 @@ export function CriandoPage() {
                 aria-hidden="true"
                 className="h-7 w-5 transition-all duration-700"
                 style={{
-                  opacity: idx < progress ? 1 : 0.18,
+                  opacity: idx < progress ? 1 : 0.22,
                   transform: `translateY(${idx % 2 ? 6 : -6}px) rotate(${idx % 2 ? 12 : -12}deg)`,
                 }}
               >
@@ -101,7 +107,7 @@ export function CriandoPage() {
               </svg>
             ))}
           </div>
-          <p className="mt-4 text-xs text-snow/60">
+          <p className="mt-5 text-xs font-medium text-snow/80">
             Isso leva poucos instantes. Pode deixar esta página aberta.
           </p>
           {order ? (
@@ -111,7 +117,7 @@ export function CriandoPage() {
                 onClick={() =>
                   navigate(isPaid ? `/video/${order.orderId}` : `/revisar/${order.orderId}`, { replace: true })
                 }
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-gold/50 bg-night-deep/80 px-4 py-2 text-xs font-bold text-snow shadow-md backdrop-blur-xs transition hover:bg-night-deep active:scale-95"
+                className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-gold/55 bg-night-deep/85 px-5 py-2.5 text-xs font-extrabold text-snow shadow-md backdrop-blur-xs transition hover:bg-night-deep active:scale-95"
               >
                 <span>Pular etapa</span>
                 <span aria-hidden="true">⏭️</span>

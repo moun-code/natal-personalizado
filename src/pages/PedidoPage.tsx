@@ -264,28 +264,35 @@ export function PedidoPage() {
                 </span>
               </p>
               <div>
-                <label className="block font-body text-sm font-semibold text-ink">
+                <label className="block font-body text-sm font-bold text-ink">
                   Gênero da Criança *
                 </label>
                 <div className="mt-2 grid grid-cols-2 gap-3 font-body">
-                  {(["Menino", "Menina"] as const).map((g) => (
-                    <label key={g} className="cursor-pointer">
-                      <input
-                        type="radio"
-                        name="childGender"
-                        value={g}
-                        checked={form.childGender === g}
-                        onChange={() => updateField("childGender", g)}
-                        className="peer sr-only"
-                      />
-                      <span className="flex items-center justify-center gap-2 rounded-xl border border-brand/25 p-3 text-sm font-semibold transition peer-checked:border-wax peer-checked:bg-wax/10">
-                        <span>{g === "Menino" ? "👦 Menino" : "👧 Menina"}</span>
-                      </span>
-                    </label>
-                  ))}
+                  {(["Menino", "Menina"] as const).map((g) => {
+                    const checked = form.childGender === g;
+                    return (
+                      <label key={g} className="cursor-pointer">
+                        <input
+                          type="radio"
+                          name="childGender"
+                          value={g}
+                          checked={checked}
+                          onChange={() => updateField("childGender", g)}
+                          className="peer sr-only"
+                        />
+                        <span
+                          className={`tactile-option ${checked ? "is-selected" : ""}`}
+                        >
+                          <span>{g === "Menino" ? "👦 Menino" : "👧 Menina"}</span>
+                        </span>
+                      </label>
+                    );
+                  })}
                 </div>
                 {errors.childGender ? (
-                  <span className="mt-1 block font-body text-sm leading-5 text-destructive">{errors.childGender}</span>
+                  <span className="mt-1.5 block font-body text-sm font-semibold leading-5 text-destructive">
+                    {errors.childGender}
+                  </span>
                 ) : null}
               </div>
               <p>
@@ -360,29 +367,36 @@ export function PedidoPage() {
             </div>
 
             <fieldset className="mt-8">
-              <legend className="font-display text-lg">Escolha o selo da resposta</legend>
+              <legend className="font-display text-lg font-extrabold">Escolha o selo da resposta</legend>
               <div className="mt-3 grid grid-cols-3 gap-3">
-                {TONES.map((t) => (
-                  <label key={t} className="cursor-pointer">
-                    <input
-                      type="radio"
-                      name="tone"
-                      value={t}
-                      checked={form.tone === t}
-                      onChange={() => updateField("tone", t)}
-                      className="peer sr-only"
-                    />
-                    <span className="flex flex-col items-center gap-2 rounded-xl border border-brand/25 p-3 text-center text-sm font-semibold transition peer-checked:border-wax peer-checked:bg-wax/10">
+                {TONES.map((t) => {
+                  const checked = form.tone === t;
+                  return (
+                    <label key={t} className="cursor-pointer">
+                      <input
+                        type="radio"
+                        name="tone"
+                        value={t}
+                        checked={checked}
+                        onChange={() => updateField("tone", t)}
+                        className="peer sr-only"
+                      />
                       <span
-                        aria-hidden="true"
-                        className="grid size-11 place-items-center rounded-full bg-wax text-xl text-snow"
+                        className={`tactile-option flex-col py-3.5 text-center text-sm ${
+                          checked ? "is-selected" : ""
+                        }`}
                       >
-                        {TONE_ICONS[t]}
+                        <span
+                          aria-hidden="true"
+                          className="grid size-11 place-items-center rounded-full bg-wax text-xl text-snow shadow-xs"
+                        >
+                          {TONE_ICONS[t]}
+                        </span>
+                        {t}
                       </span>
-                      {t}
-                    </span>
-                  </label>
-                ))}
+                    </label>
+                  );
+                })}
               </div>
             </fieldset>
 
@@ -516,7 +530,7 @@ export function PedidoPage() {
                 type="button"
                 variant="outline"
                 disabled={form.extraChildren.length >= 4}
-                className="min-h-12 w-full border-ink/30 bg-transparent text-ink"
+                className="min-h-13 w-full text-base"
                 onClick={() =>
                   updateField("extraChildren", [
                     ...form.extraChildren,
@@ -531,10 +545,10 @@ export function PedidoPage() {
               </p>
             </div>
 
-            <p className="mt-8 text-center text-sm font-semibold">{FREE_LETTER_BADGE}</p>
+            <p className="mt-8 text-center text-sm font-bold">{FREE_LETTER_BADGE}</p>
             <button
               type="submit"
-              className="mt-3 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand px-6 text-base font-semibold text-cream shadow-brand transition-colors hover:bg-brand-deep"
+              className="tactile-cta mt-3"
             >
               Fechar a carta
               <ArrowRight className="size-5" />
@@ -545,12 +559,12 @@ export function PedidoPage() {
 
       {step === "address" ? (
         <main className="relative z-10 mx-auto max-w-lg px-4 pt-6 pb-24 sm:px-6">
-          <p className="text-center text-xs font-semibold tracking-[0.2em] text-gold uppercase">
+          <p className="text-center text-xs font-extrabold tracking-[0.2em] text-gold uppercase">
             Passo 2 de 2 · O endereço
           </p>
-          <form onSubmit={handleSendOrder} noValidate className="mt-5 rounded-3xl bg-cream p-6 text-ink shadow-frame sm:p-8">
-            <h1 className="font-display text-2xl font-semibold sm:text-3xl">Para onde o Papai Noel vai responder?</h1>
-            <p className="mt-2 text-sm text-ink/70">
+          <form onSubmit={handleSendOrder} noValidate className="mt-5 rounded-3xl border-[1.5px] border-[#e5dfd5] bg-cream p-6 text-ink shadow-frame sm:p-8">
+            <h1 className="font-display text-2xl font-extrabold sm:text-3xl">Para onde o Papai Noel vai responder?</h1>
+            <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">
               O vídeo de {trimmedName || "sua criança"} chega neste WhatsApp e e-mail.
             </p>
             <div className="mt-6 space-y-5">
@@ -682,7 +696,7 @@ export function PedidoPage() {
             </div>
 
             <div className="mt-6">
-              <label htmlFor="consent" className="flex items-start gap-3 text-sm text-ink/80">
+              <label htmlFor="consent" className="flex cursor-pointer items-start gap-3 rounded-2xl border-[1.5px] border-[#e5dfd5] bg-white p-3.5 text-sm leading-snug text-ink/90">
                 <input
                   id="consent"
                   type="checkbox"
@@ -692,31 +706,31 @@ export function PedidoPage() {
                 />
                 <span>
                   Sou pai, mãe ou responsável pela criança (maior de 18) e concordo com os{" "}
-                  <Link to="/termos" target="_blank" className="underline">
+                  <Link to="/termos" target="_blank" className="font-bold underline underline-offset-2">
                     Termos
                   </Link>{" "}
                   e a{" "}
-                  <Link to="/privacidade" target="_blank" className="underline">
+                  <Link to="/privacidade" target="_blank" className="font-bold underline underline-offset-2">
                     Política de Privacidade
                   </Link>
                   .
                 </span>
               </label>
-              {errors.consent ? <p className="mt-1 text-sm text-destructive">{errors.consent}</p> : null}
+              {errors.consent ? <p className="mt-1.5 text-sm font-semibold text-destructive">{errors.consent}</p> : null}
             </div>
 
-            <p className="mt-5 rounded-xl border border-brand/25 bg-brand/5 p-3 text-center text-sm font-semibold">
+            <p className="mt-5 rounded-2xl border-[1.5px] border-brand/25 bg-brand/5 p-3.5 text-center text-sm font-bold text-ink">
               {FREE_LETTER_BADGE}
             </p>
             {submitErr ? (
-              <p role="alert" className="mt-5 rounded-xl bg-destructive/10 p-4 text-sm text-destructive">
+              <p role="alert" className="mt-5 rounded-2xl bg-destructive/10 p-4 text-sm font-semibold text-destructive">
                 {submitErr}
               </p>
             ) : null}
 
             <button
               type="submit"
-              className="mt-7 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-brand px-6 text-base font-semibold text-cream shadow-brand transition-colors hover:bg-brand-deep"
+              className="tactile-cta mt-6"
             >
               Enviar a carta ao Polo Norte
               <ArrowRight className="size-5" />
@@ -724,13 +738,13 @@ export function PedidoPage() {
             <button
               type="button"
               onClick={() => setStep("letter")}
-              className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 text-sm font-semibold text-ink/70"
+              className="mt-3 inline-flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 text-sm font-bold text-muted-foreground underline underline-offset-4 hover:text-ink"
             >
               <ArrowLeft className="size-4" /> Reler a carta
             </button>
-            <p className="mt-3 text-center text-xs text-ink/60">
+            <p className="mt-3 text-center text-xs text-muted-foreground">
               Seus dados ficam só com a gente.{" "}
-              <Link to="/" className="underline">
+              <Link to="/" className="font-semibold underline underline-offset-2">
                 Voltar ao início
               </Link>
             </p>

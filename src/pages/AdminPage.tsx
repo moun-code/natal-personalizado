@@ -81,12 +81,12 @@ export function AdminPage() {
         </div>
 
         {/* One-Click Flow Testers */}
-        <section className="rounded-2xl border border-gold/50 bg-parchment p-5">
-          <h2 className="font-display text-xl font-semibold">🚀 Testar qualquer página do funil em 1 clique</h2>
-          <p className="mt-1 text-sm text-ink/70">
+        <section className="tactile-card p-6">
+          <h2 className="font-display text-xl font-extrabold">🚀 Testar qualquer página do funil em 1 clique</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
             Cria um pedido de demonstração ("Helena, 6 anos") e abre direto a tela escolhida:
           </p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap gap-2.5">
             <Button onClick={() => void handleCreateDemoOrder("revisar")}>Testar /revisar (Carta)</Button>
             <Button onClick={() => void handleCreateDemoOrder("pagamento")}>Testar /pagamento (Checkout)</Button>
             <Button onClick={() => void handleCreateDemoOrder("obrigado")}>Testar /obrigado (Upsells)</Button>
@@ -96,8 +96,8 @@ export function AdminPage() {
         </section>
 
         {/* Configuration Form */}
-        <form onSubmit={handleSave} className="space-y-6 rounded-2xl border border-ink/15 bg-snow p-6 shadow-sm">
-          <h2 className="font-display text-2xl font-semibold">⚙️ Configurações de Checkout, Preços e Integrações</h2>
+        <form onSubmit={handleSave} className="tactile-card space-y-6 p-6">
+          <h2 className="font-display text-2xl font-extrabold">⚙️ Configurações de Checkout, Preços e Integrações</h2>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm font-semibold">
@@ -221,8 +221,8 @@ export function AdminPage() {
         </form>
 
         {/* Videos Map Reference */}
-        <section className="rounded-2xl border border-ink/15 bg-snow p-6 shadow-sm">
-          <h2 className="font-display text-2xl font-semibold">🎬 Mapa de todos os vídeos baixados localmente</h2>
+        <section className="tactile-card p-6">
+          <h2 className="font-display text-2xl font-extrabold">🎬 Mapa de todos os vídeos baixados localmente</h2>
           <p className="mt-1 text-sm text-ink/70">
             Todos os vídeos originais já foram baixados em <code>public/videos/</code>! Se quiser substituir qualquer um
             pelos seus próprios vídeos, basta substituir o arquivo correspondente na pasta:
@@ -270,8 +270,8 @@ export function AdminPage() {
         </section>
 
         {/* Recent Local Orders */}
-        <section className="rounded-2xl border border-ink/15 bg-snow p-6 shadow-sm">
-          <h2 className="font-display text-2xl font-semibold">📋 Pedidos criados neste navegador ({orders.length})</h2>
+        <section className="tactile-card p-6">
+          <h2 className="font-display text-2xl font-extrabold">📋 Pedidos criados neste navegador ({orders.length})</h2>
           {orders.length === 0 ? (
             <p className="mt-2 text-sm text-ink/60">Nenhum pedido ainda.</p>
           ) : (

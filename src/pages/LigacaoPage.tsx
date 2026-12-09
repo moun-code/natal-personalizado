@@ -108,22 +108,24 @@ export function LigacaoPage() {
             onTimeUpdate={(e) => setCurTime(e.currentTarget.currentTime)}
             onEnded={handleHangUp}
           />
-          <div className="absolute inset-x-0 top-0 flex justify-between bg-night-deep/60 p-5">
+          <div className="absolute inset-x-0 top-0 flex justify-between bg-night-deep/70 p-5 text-sm font-bold backdrop-blur-xs">
             <span>Papai Noel · Polo Norte</span>
             <span className="tabular-nums">
               {Math.floor(curTime / 60)}:{String(Math.floor(curTime % 60)).padStart(2, "0")}
             </span>
           </div>
           {activeLine ? (
-            <p className="absolute inset-x-4 bottom-32 text-xl font-semibold drop-shadow-lg">
-              {activeLine.w.map((w, idx) => (
-                <span
-                  key={idx}
-                  className={curTime >= w[0] - 0.03 && curTime < w[1] + 0.08 ? "text-gold" : "text-snow"}
-                >
-                  {w[2]}{" "}
-                </span>
-              ))}
+            <p className="chamada-caption pointer-events-none absolute inset-x-4 bottom-32 text-center">
+              <span className="chamada-caption-line">
+                {activeLine.w.map((w, idx) => (
+                  <span
+                    key={idx}
+                    className={curTime >= w[0] - 0.03 && curTime < w[1] + 0.08 ? "is-on" : undefined}
+                  >
+                    {w[2]}
+                  </span>
+                ))}
+              </span>
             </p>
           ) : null}
           <Button
@@ -155,11 +157,12 @@ export function LigacaoPage() {
           {isAvailable ? (
             callState === "ended" ? (
               <>
-                <h1 className="mt-8 max-w-lg font-display text-3xl">
+                <h1 className="mt-8 max-w-lg font-display text-3xl font-extrabold">
                   O Papai Noel desligou… mas deixou um beijo para {childName} 🎅
                 </h1>
                 <div className="mt-7 flex flex-wrap justify-center gap-3">
                   <Button
+                    size="lg"
                     onClick={() => {
                       setCurTime(0);
                       void handleAnswer();
@@ -170,8 +173,8 @@ export function LigacaoPage() {
                   </Button>
                   <Button
                     asChild
+                    size="lg"
                     variant="outline"
-                    className="border-gold/60 bg-transparent text-snow hover:bg-snow/10 hover:text-snow"
                   >
                     <a href={videoSrc} download="Ligacao-Papai-Noel.mp4">
                       <Download className="size-4" />
@@ -182,17 +185,20 @@ export function LigacaoPage() {
               </>
             ) : (
               <>
-                <p className="mt-8 text-gold">Ligação recebida · Polo Norte</p>
-                <h1 className="mt-3 font-display text-3xl">Papai Noel está ligando…</h1>
-                <p className="mt-3 text-xl">Para {childName}</p>
-                <Button
-                  className="mt-8 min-h-16 rounded-full bg-pine px-8 text-lg text-snow hover:bg-pine/80"
+                <p className="mt-7 rounded-full border border-gold/35 bg-night-deep/75 px-4 py-1 text-xs font-extrabold tracking-[0.16em] text-gold uppercase">
+                  Ligação recebida · Polo Norte
+                </p>
+                <h1 className="mt-3.5 font-display text-3xl font-extrabold sm:text-4xl">Papai Noel está ligando…</h1>
+                <p className="mt-2 text-xl font-semibold text-snow/90">Para {childName}</p>
+                <button
+                  type="button"
+                  className="mt-8 inline-flex min-h-15 cursor-pointer items-center justify-center gap-2.5 rounded-full bg-gradient-to-b from-[#32c766] to-[#1e9e4f] px-10 py-4 text-lg font-extrabold text-white shadow-[0_5px_0_#137337,0_12px_24px_rgba(0,0,0,0.35)] transition hover:brightness-105 active:translate-y-[3px] active:shadow-[0_2px_0_#137337]"
                   onClick={() => void handleAnswer()}
                 >
                   <Phone className="size-5" />
                   Atender
-                </Button>
-                <Button variant="ghost" className="mt-4 text-snow" onClick={() => void playSoftRingtone()}>
+                </button>
+                <Button variant="ghost" className="mt-4 min-h-11 text-snow/85 hover:bg-white/10 hover:text-snow" onClick={() => void playSoftRingtone()}>
                   <Volume2 className="size-4" />
                   Ligar toque suave
                 </Button>

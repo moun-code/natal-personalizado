@@ -45,6 +45,7 @@ import {
   type Selecoes,
 } from "@/config/opcoes";
 import { trackChamadaStep, trackFunnelEvent, trackInitiateCheckout, trackLead, trackViewContent } from "@/lib/tracking";
+import { playQuizSound } from "@/lib/soundEffects";
 
 type StepId =
   | "c01"
@@ -276,6 +277,7 @@ function EnvelopeScene({
   const handleClick = () => {
     if (opening) return;
     setOpening(true);
+    playQuizSound("festa");
     vibrate(60);
     setTimeout(finishOpen, motion.reduced ? 150 : 1000);
     setTimeout(finishOpen, 2500);
@@ -344,11 +346,12 @@ function SoundButton({
   return (
     <Button
       variant="ghost"
+      size="icon"
       type="button"
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="fixed right-3 top-[max(env(safe-area-inset-top),0.5rem)] z-40 grid size-12 place-items-center rounded-full bg-night-deep/70 text-snow"
+      className="fixed right-3 top-[max(env(safe-area-inset-top),0.5rem)] z-50 grid size-11 place-items-center rounded-full border border-white/20 bg-night-deep/80 text-snow shadow-md backdrop-blur-xs hover:bg-night-deep hover:text-snow"
     >
       {muted || needsTap ? <VolumeX className="size-5" /> : <Volume2 className="size-5" />}
     </Button>
@@ -563,7 +566,7 @@ export function ChamadaPage() {
     age: queryStep ? "6" : "",
     idadeCod: queryStep ? "6" : "",
     presenteCod: queryStep ? "boneca" : "",
-    conquistaCods: (queryStep ? ["ler", "cuidou_irmao"] : []) as string[],
+    conquistaCods: (queryStep ? ["ler"] : []) as string[],
     remetenteCod: queryStep ? "mamae" : "",
     combinadoCods: [] as string[],
     beliefIndex: 0,
@@ -1487,6 +1490,7 @@ Papai Noel 🎅`
   };
 
   const handleSkipScene = () => {
+    playQuizSound("seguir");
     skippedToLetterRef.current = true;
     sealStartedRef.current = true;
     if (!generatedLetter) {
@@ -1611,7 +1615,7 @@ Papai Noel 🎅`
         : `Quero o vídeo para ${firstName} 🎅`;
 
   const primaryBtnCls = "chamada-response chamada-primary";
-  const secondaryBtnCls = "chamada-response";
+  const secondaryBtnCls = "chamada-response chamada-response--white";
   const chipCls = (selected: boolean) => `chamada-chip ${selected ? "is-selected" : ""}`;
   const fieldCls = "chamada-field";
 
@@ -1640,17 +1644,19 @@ Papai Noel 🎅`
               }
             }}
             data-clarity-mask="true"
-            className="letter-sheet chamada-letter-sheet chamada-letter-reveal relative px-5 py-5"
+            className="letter-sheet chamada-letter-sheet chamada-letter-reveal relative px-5 py-6 sm:px-7 sm:py-7"
           >
-            <p className="font-display text-2xl font-semibold italic sm:text-[26px]">Para {firstName} — Polo Norte</p>
-            <div className="chamada-letter-body mt-5 whitespace-pre-line font-display">
+            <p className="font-display text-2xl font-extrabold tracking-[-0.02em] sm:text-[26px]">
+              Para {firstName} — Polo Norte
+            </p>
+            <div className="chamada-letter-body mt-5 whitespace-pre-line leading-[1.65]">
               {generatedLetter || fullWritingText}
             </div>
-            <div className="mt-5 flex items-end justify-between gap-4 border-t border-[color:var(--letter-ink)]/20 pt-4">
+            <div className="mt-6 flex items-end justify-between gap-4 border-t border-[color:var(--letter-ink)]/20 pt-4">
               <NorthPoleWaxSeal />
               <div className="text-right">
                 <span className="whitespace-nowrap font-script text-4xl sm:text-5xl">Papai Noel</span>
-                <span className="mt-1 block text-sm">Oficina do Polo Norte</span>
+                <span className="mt-1 block text-sm font-medium">Oficina do Polo Norte</span>
               </div>
             </div>
           </article>
@@ -1672,35 +1678,40 @@ Papai Noel 🎅`
           ) : null}
 
           <section className="chamada-example mt-10 sm:mt-12">
-            <h2 className="font-display text-2xl font-bold leading-tight sm:text-3xl">🎬 Exemplo de como fica o vídeo</h2>
+            <h2 className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">
+              🎬 Exemplo de como fica o vídeo
+            </h2>
             <div className="chamada-example-content">
-              <p className="mt-2.5 text-sm text-snow/80">
+              <p className="mt-2.5 text-[15px] leading-relaxed text-snow/85">
                 Este é apenas um <strong>exemplo curto</strong> com nome fictício. O vídeo completo de{" "}
-                <span data-clarity-mask="true" className="font-semibold text-gold">
+                <span data-clarity-mask="true" className="font-bold text-gold">
                   {firstName}
                 </span>{" "}
                 tem <strong>mais duração</strong>, com o nome e toda a carta que você acabou de ler.
               </p>
-              <div className="chamada-example-video mt-4">
+              <div className="chamada-example-video mt-4 overflow-hidden rounded-2xl border border-gold/35 shadow-frame">
                 <SampleVideoPlayer country="BR" />
               </div>
             </div>
           </section>
 
-          <div ref={offerCardRef} className="chamada-ticket mt-14 sm:mt-16 rounded-3xl border-2 border-dashed border-gold bg-night-deep/80 p-6">
-            <p className="text-xs font-bold tracking-[0.25em] text-gold uppercase">✨ Ingresso do Polo Norte ✨</p>
-            <h2 className="mt-2.5 font-display text-2xl font-bold leading-snug sm:text-3xl">
+          <div
+            ref={offerCardRef}
+            className="chamada-ticket mt-14 rounded-3xl border-2 border-dashed border-gold/80 bg-night-deep/90 p-5 shadow-frame sm:mt-16 sm:p-7"
+          >
+            <p className="text-xs font-extrabold tracking-[0.22em] text-gold uppercase">✨ Ingresso do Polo Norte ✨</p>
+            <h2 className="mt-2.5 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
               🎟️ Mensagem em vídeo do Papai Noel para{" "}
               <span data-clarity-mask="true" className="text-gold">
                 {firstName}
               </span>{" "}
               🎄
             </h2>
-            <ul className="mt-5 space-y-3 text-base">
-              <li className="flex items-start gap-2.5">
+            <ul className="mt-5 space-y-3.5 text-[15.5px] leading-relaxed">
+              <li className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-night-deep shadow-xs"
+                  className="mt-0.5 inline-flex size-5.5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs"
                 >
                   <Check className="size-3.5 stroke-[3]" />
                 </span>
@@ -1710,19 +1721,19 @@ Papai Noel 🎅`
                   da carta escrita
                 </span>
               </li>
-              <li className="flex items-start gap-2.5">
+              <li className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-night-deep shadow-xs"
+                  className="mt-0.5 inline-flex size-5.5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs"
                 >
                   <Check className="size-3.5 stroke-[3]" />
                 </span>
                 <span>✉️ Recebe tudo no seu E-mail informado em menos de 24 horas</span>
               </li>
-              <li className="flex items-start gap-2.5">
+              <li className="flex items-start gap-3">
                 <span
                   aria-hidden="true"
-                  className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-gold text-night-deep shadow-xs"
+                  className="mt-0.5 inline-flex size-5.5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs"
                 >
                   <Check className="size-3.5 stroke-[3]" />
                 </span>
@@ -1741,18 +1752,18 @@ Papai Noel 🎅`
               <p className="flex items-center gap-1.5 text-xs font-extrabold tracking-wider text-gold uppercase">
                 <span>🎁</span> Bônus Especial Incluso
               </p>
-              <p className="mt-1.5 leading-snug text-snow/95">
+              <p className="mt-1.5 leading-relaxed text-snow/95">
                 📜 Você também recebe a <strong>carta totalmente personalizada e estilizada</strong> como uma carta de
                 verdade do Polo Norte, <strong>pronta para imprimir em casa!</strong> 🖨️✨
               </p>
             </div>
             <div className="mt-6 flex flex-col items-center text-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-night/90 px-4 py-1.5 text-xs font-bold tracking-wide text-snow shadow-xs">
+              <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-night/90 px-4 py-1.5 text-xs font-extrabold tracking-wide text-snow shadow-xs">
                 <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
                 <span>OFERTA DE NATAL · 55% de desconto liberado</span>
               </span>
 
-              <p className="mt-3 text-sm text-snow/75">
+              <p className="mt-3 text-sm text-snow/80">
                 De <span className="line-through">R$ 55,90</span> por:
               </p>
 
@@ -1765,23 +1776,23 @@ Papai Noel 🎅`
               </p>
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/20 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
                   <span aria-hidden="true">🔒</span> Pagamento único
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/20 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
                   <span aria-hidden="true">✉️</span> Entrega em menos de 24h no e-mail
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/15 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/20 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
                   <span aria-hidden="true">♾️</span> Acesso vitalício
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/15 px-3.5 py-1.5 text-xs font-bold text-gold">
+                <span className="inline-flex items-center gap-1.5 rounded-2xl border border-gold/45 bg-gold/15 px-3.5 py-1.5 text-xs font-bold leading-snug text-gold">
                   <span aria-hidden="true">✨</span> 100% personalizado para sua criança - do começo ao fim do vídeo, tudinho!
                 </span>
               </div>
             </div>
 
-            <div className="mt-5 rounded-2xl border border-gold/60 bg-snow p-4 text-left text-sm leading-relaxed text-ink shadow-sm">
-              <h3 className="font-display text-base font-bold text-brand sm:text-lg">
+            <div className="tactile-card mt-6 p-5 text-left text-[14.5px] leading-relaxed">
+              <h3 className="font-display text-base font-extrabold text-brand sm:text-lg">
                 🎅 Cada vídeo é feito um por um
               </h3>
               <p className="mt-2 text-ink/85">
@@ -1792,12 +1803,12 @@ Papai Noel 🎅`
                 Por isso, os pedidos são produzidos por ordem de chegada, e a produção fecha antes do Natal, para que
                 todos os vídeos cheguem a tempo da noite mais mágica do ano. ✨
               </p>
-              <p className="mt-3 text-base font-extrabold leading-snug text-brand sm:text-lg">
+              <p className="mt-3 text-[15.5px] font-extrabold leading-snug text-brand sm:text-base">
                 Garanta o recado do Papai Noel para a sua criança enquanto a Oficina ainda está aceitando pedidos. 🎄
               </p>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-6">
               <Button
                 variant="ghost"
                 type="button"
@@ -1808,30 +1819,30 @@ Papai Noel 🎅`
                 {submittingCta ? <LoaderCircle className="mr-2 inline size-5 motion-safe:animate-spin" /> : null}
                 {ctaText}
               </Button>
-              <p className="mt-2 text-center text-xs leading-snug text-snow/85">
-                ⏳Estamos perto do natal. A oficina fecha antes do natal! Garanta agora para sua criança não ficar de fora desse natal!🎄
+              <p className="mt-2.5 text-center text-xs leading-relaxed text-snow/90">
+                ⏳ Estamos perto do Natal. A oficina fecha antes do Natal! Garanta agora para sua criança não ficar de fora desse Natal! 🎄
               </p>
               {isLean ? (
-                <p className="mt-1.5 text-center text-xs opacity-80">Pix ou cartão · 🔒 Garantia de 7 dias</p>
+                <p className="mt-1.5 text-center text-xs text-snow/85">Pix ou cartão · 🔒 Garantia de 7 dias</p>
               ) : null}
               {errorMsg ? (
                 <p
                   role="alert"
-                  className="mt-3 rounded-md bg-background/80 p-2 text-center text-sm font-semibold text-gold"
+                  className="mt-3 rounded-xl bg-background/90 p-2.5 text-center text-sm font-bold text-brand"
                 >
                   {errorMsg}
                 </p>
               ) : null}
             </div>
 
-            <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-400/35 bg-emerald-950/35 p-3.5 text-left text-xs sm:text-sm">
+            <div className="mt-5 flex items-center gap-3 rounded-2xl border border-emerald-400/35 bg-emerald-950/45 p-3.5 text-left text-xs sm:text-sm">
               <span
                 aria-hidden="true"
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/15 text-emerald-300"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-500/20 text-emerald-300"
               >
                 <ShieldCheck className="size-5" />
               </span>
-              <p className="leading-snug text-snow/90">
+              <p className="leading-relaxed text-snow/90">
                 <strong className="text-snow">7 dias de garantia.</strong> Se não gostar, devolvemos 100% do seu
                 dinheiro. Sem perguntas.
               </p>
@@ -1839,7 +1850,7 @@ Papai Noel 🎅`
             {createdOrderRef.current ? (
               <Link
                 to={`/revisar/${createdOrderRef.current.orderId}`}
-                className="mt-4 block text-center text-sm text-snow/70 underline"
+                className="mt-4 inline-flex min-h-11 w-full items-center justify-center text-center text-sm font-semibold text-snow/80 underline underline-offset-4 hover:text-snow"
               >
                 Editar a carta
               </Link>
@@ -2116,7 +2127,13 @@ Papai Noel 🎅`
           continuarDesligado={!form.idadeCod}
           onContinuar={() => void handleStepAge()}
         >
-          <GradeOpcoes opcoes={IDADES} selecionados={[form.idadeCod]} onEscolher={escolherIdade} colunas={3} />
+          <GradeOpcoes
+            opcoes={IDADES}
+            selecionados={[form.idadeCod]}
+            onEscolher={escolherIdade}
+            colunas={4}
+            className="escolha-idades"
+          />
         </EscolhaTela>
       ) : null}
 
@@ -2166,7 +2183,11 @@ Papai Noel 🎅`
           total={TOTAL_PASSOS}
           resumo={resumoEscolhas("praise")}
           titulo={`O que ${firstName || "a criança"} fez de especial este ano?`}
-          subtitulo={`O Papai Noel vai falar com orgulho no vídeo. Escolha até ${CONQUISTAS_MAX}.`}
+          subtitulo={
+            CONQUISTAS_MAX === 1
+              ? "O Papai Noel vai falar com orgulho no vídeo."
+              : `O Papai Noel vai falar com orgulho no vídeo. Escolha até ${CONQUISTAS_MAX}.`
+          }
           continuarDesligado={!form.conquistaCods.length}
           onContinuar={() => void handleStepPraise()}
         >
@@ -2202,8 +2223,16 @@ Papai Noel 🎅`
           passo={7}
           total={TOTAL_PASSOS}
           resumo={resumoEscolhas("combos")}
-          titulo={`Que combinados o Papai Noel faz com ${firstName || "a criança"} para o ano que vem?`}
-          subtitulo={`Ele pede com carinho e fecha cada um com um “Combinado?”. Escolha até ${COMBINADOS_MAX}.`}
+          titulo={
+            COMBINADOS_MAX === 1
+              ? `Qual combinado o Papai Noel faz com ${firstName || "a criança"} para o ano que vem?`
+              : `Que combinados o Papai Noel faz com ${firstName || "a criança"} para o ano que vem?`
+          }
+          subtitulo={
+            COMBINADOS_MAX === 1
+              ? "Ele pede com carinho e fecha com um “Combinado?”."
+              : `Ele pede com carinho e fecha cada um com um “Combinado?”. Escolha até ${COMBINADOS_MAX}.`
+          }
           continuarDesligado={!form.combinadoCods.length}
           onContinuar={() => handleStepCombos(false)}
           onPular={() => handleStepCombos(true)}
@@ -2305,7 +2334,7 @@ Papai Noel 🎅`
                           variant="ghost"
                           type="button"
                           aria-pressed={selected}
-                          className={`chamada-chip ${selected ? primaryBtnCls : secondaryBtnCls} min-h-12 text-base`}
+                          className={`chamada-chip ${selected ? "is-selected" : ""} min-h-13 text-base`}
                           onClick={() => {
                             setForm((prev) => ({ ...prev, childGender: g }));
                             setErrorMsg(null);
@@ -2368,7 +2397,7 @@ Papai Noel 🎅`
                             variant="ghost"
                             type="button"
                             aria-pressed={selected}
-                            className={`chamada-chip ${selected ? primaryBtnCls : secondaryBtnCls} min-h-11 text-sm`}
+                            className={`chamada-chip ${selected ? "is-selected" : ""} min-h-12 text-sm`}
                             onClick={() => {
                               setForm((prev) => ({ ...prev, childGender: g }));
                               setErrorMsg(null);
@@ -2425,24 +2454,24 @@ Papai Noel 🎅`
                     ⚠️ Digite o mesmo número do celular que você está usando agora.
                   </p>
                 </div>
-                <p className="text-xs leading-snug opacity-80">
+                <p className="text-xs leading-relaxed text-snow/85">
                   Usaremos seu WhatsApp só para avisos sobre este pedido, como lembrete de pagamento. Para parar, é só
                   responder SAIR.
                 </p>
-                <label className="flex items-start gap-3 text-sm">
+                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/15 bg-white/8 p-3 text-sm leading-snug text-snow">
                   <input
                     type="checkbox"
-                    className="mt-0.5 size-5 shrink-0"
+                    className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]"
                     checked={form.consent}
                     onChange={(e) => setForm((prev) => ({ ...prev, consent: e.target.checked }))}
                   />
                   <span>
                     Sou pai, mãe ou responsável pela criança (maior de 18) e concordo com os{" "}
-                    <Link to="/termos" target="_blank" className="underline">
+                    <Link to="/termos" target="_blank" className="font-semibold underline underline-offset-2">
                       Termos
                     </Link>{" "}
                     e a{" "}
-                    <Link to="/privacidade" target="_blank" className="underline">
+                    <Link to="/privacidade" target="_blank" className="font-semibold underline underline-offset-2">
                       Política de Privacidade
                     </Link>
                     .

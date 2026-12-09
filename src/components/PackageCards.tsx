@@ -232,13 +232,13 @@ export function CheckoutPackageCards({
           return (
             <div
               key={pkg}
-              className={`relative mb-3 overflow-hidden rounded-2xl border-[1.5px] bg-pk-white transition-[transform,box-shadow,border-color] duration-150 ${
+              className={`relative mb-3.5 overflow-hidden rounded-[20px] border-[1.5px] bg-white transition-[transform,box-shadow,border-color] duration-150 ${
                 isRec
-                  ? "border-2 border-pk-red bg-pk-soft shadow-[0_10px_26px_rgba(200,16,46,.22)]"
+                  ? "border-2 border-pk-red bg-pk-soft shadow-[0_4px_0_#bd1529,0_10px_24px_rgba(217,30,52,.14)]"
                   : isSel
-                    ? "border-pk-red shadow-[0_6px_18px_rgba(200,16,46,.14)]"
-                    : "border-pk-line"
-              } ${isSel ? "ring-2 ring-pk-red/30" : ""}`}
+                    ? "border-2 border-pk-red shadow-[0_3.5px_0_#bd1529]"
+                    : "border-[#e5dfd5] shadow-[0_3.5px_0_#dfd8cc]"
+              }`}
             >
               {isRec ? (
                 <div className="bg-pk-red py-2 text-center text-[13px] font-extrabold tracking-[.6px] text-pk-white">

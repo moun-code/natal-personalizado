@@ -18,9 +18,12 @@ export function TrustFaq({
 }) {
   const cfg = getSiteConfig();
   const waUrl = buildWhatsAppSupportUrl(cfg.supportWhatsapp);
-  const bodyColor = tone === "night" ? "text-snow/80" : "text-ink/70";
-  const borderColor = tone === "night" ? "border-snow/15" : "border-ink/15";
-  const plusColor = tone === "night" ? "text-gold" : "text-holly";
+  const isNight = tone === "night";
+  const bodyColor = isNight ? "text-snow/85" : "text-muted-foreground";
+  const cardCls = isNight
+    ? "rounded-2xl border border-snow/15 bg-night-deep/65 px-4 py-1"
+    : "rounded-2xl border-[1.5px] border-[#e5dfd5] bg-white px-4 py-1 shadow-[0_3px_0_#dfd8cc]";
+  const plusColor = isNight ? "bg-gold/15 text-gold" : "bg-brand/10 text-brand";
 
   const baseItems: Array<[string, React.ReactNode]> = [
     [
@@ -74,17 +77,20 @@ export function TrustFaq({
 
   return (
     <section aria-label="Perguntas frequentes" className={className}>
-      <h2 className="font-display text-xl font-semibold">Perguntas frequentes</h2>
-      <div className="mt-2">
+      <h2 className="font-display text-xl font-extrabold">Perguntas frequentes</h2>
+      <div className="mt-3 space-y-2.5">
         {baseItems.map(([q, a]) => (
-          <details key={q} className={`group border-b ${borderColor} py-3`}>
-            <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-4 text-base font-semibold">
-              {q}
-              <span aria-hidden="true" className={`text-xl ${plusColor} transition-transform group-open:rotate-45`}>
+          <details key={q} className={`group ${cardCls}`}>
+            <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-2.5 text-[15.5px] font-bold leading-snug">
+              <span>{q}</span>
+              <span
+                aria-hidden="true"
+                className={`inline-grid size-7 shrink-0 place-items-center rounded-full text-lg font-extrabold ${plusColor} transition-transform duration-200 group-open:rotate-45`}
+              >
                 +
               </span>
             </summary>
-            <p className={`mt-2 text-sm leading-6 ${bodyColor}`}>{a}</p>
+            <p className={`pb-3.5 text-[14.5px] leading-relaxed ${bodyColor}`}>{a}</p>
           </details>
         ))}
       </div>

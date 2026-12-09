@@ -111,7 +111,7 @@ export const CONQUISTAS: Opcao[] = [
   { codigo: "especial", rotulo: "Foi muito especial" },
 ];
 export const CONQUISTAS_VISIVEIS = 12; // as demais aparecem em "Ver mais conquistas"
-export const CONQUISTAS_MAX = 2;
+export const CONQUISTAS_MAX = 1;
 
 export const REMETENTES: Opcao[] = [
   { codigo: "mamae", rotulo: "Mamãe" },
@@ -137,7 +137,7 @@ export const COMBINADOS: Opcao[] = [
   { codigo: "obedecer", rotulo: "Obedecer direitinho" },
   { codigo: "escola", rotulo: "Capricho na escola" },
 ];
-export const COMBINADOS_MAX = 3;
+export const COMBINADOS_MAX = 1;
 
 /** Escolhas do funil como códigos, para o painel montar o vídeo (ex.: presente_cod=boneca). */
 export type Selecoes = {

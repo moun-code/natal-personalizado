@@ -13,24 +13,29 @@ export type ButtonVariant =
 export type ButtonSize = "default" | "sm" | "lg" | "icon";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-bold tracking-[-0.01em] cursor-pointer transition-all duration-150 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/45 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   chamada: "chamada-response",
-  festive: "cta-gold text-ink animate-pulse-cta shine hover:brightness-105 motion-safe:transition-transform motion-safe:active:scale-[.98]",
-  default: "bg-primary text-primary-foreground shadow hover:bg-primary/90",
-  destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-  outline: "border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground",
-  secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
-  ghost: "hover:bg-accent hover:text-accent-foreground",
-  link: "text-primary underline-offset-4 hover:underline",
+  festive:
+    "tactile-cta text-white shine hover:brightness-105 motion-safe:transition-transform",
+  default:
+    "bg-primary text-primary-foreground shadow-[0_3.5px_0_var(--brand-deep)] hover:brightness-105 active:translate-y-[2px] active:shadow-[0_1.5px_0_var(--brand-deep)] disabled:bg-[#e79a9e] disabled:text-white disabled:shadow-none",
+  destructive:
+    "bg-destructive text-destructive-foreground shadow-[0_3.5px_0_#8f1122] hover:bg-destructive/95 active:translate-y-[2px]",
+  outline:
+    "border-[1.5px] border-[#e5dfd5] bg-white text-ink shadow-[0_3.5px_0_#dfd8cc] hover:border-[#cfc7b8] hover:bg-[#fffefc] active:translate-y-[2px] active:shadow-[0_1.5px_0_#dfd8cc]",
+  secondary:
+    "border-[1.5px] border-[#e5dfd5] bg-secondary text-secondary-foreground shadow-[0_3px_0_#dfd8cc] hover:bg-secondary/85 active:translate-y-[2px]",
+  ghost: "hover:bg-black/5 hover:text-foreground",
+  link: "text-primary font-bold underline-offset-4 hover:underline",
 };
 
 const SIZES: Record<ButtonSize, string> = {
-  default: "h-9 px-4 py-2",
-  sm: "h-8 rounded-md px-3 text-xs",
-  lg: "h-10 rounded-md px-8",
-  icon: "h-9 w-9",
+  default: "min-h-10 px-4 py-2",
+  sm: "min-h-9 rounded-full px-3.5 text-xs",
+  lg: "min-h-13 rounded-full px-8 text-base",
+  icon: "size-11 p-0",
 };
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {

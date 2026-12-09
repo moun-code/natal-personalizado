@@ -4,6 +4,7 @@ import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { formatCurrencyBRL, getSiteConfig } from "@/config/siteConfig";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
+import { playQuizSound } from "@/lib/soundEffects";
 import {
   addExtraChildToOrder,
   createPixChargeForOrder,
@@ -78,6 +79,7 @@ export function ObrigadoPage() {
   const [extraBehavior, setExtraBehavior] = useState("");
 
   useEffect(() => {
+    playQuizSound("festa");
     const t1 = setInterval(() => {
       setVideoProgress((prev) => {
         if (prev >= 100) {
@@ -93,10 +95,12 @@ export function ObrigadoPage() {
 
   if (!order) {
     return (
-      <main className="min-h-dvh bg-pk-white px-4 py-12 text-center text-pk-ink">
-        <div className="mx-auto max-w-md">
-          <h1 className="font-display text-2xl">Acompanhe seu pedido pelo e-mail</h1>
-          <p className="mt-3">O link privado será enviado após a confirmação do pagamento.</p>
+      <main className="min-h-dvh bg-cream px-4 py-12 text-center text-ink">
+        <div className="tactile-card mx-auto max-w-md p-7">
+          <h1 className="font-display text-2xl font-extrabold">Acompanhe seu pedido pelo e-mail</h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-muted-foreground">
+            O link privado será enviado após a confirmação do pagamento.
+          </p>
           <Button variant="link" className="mt-4" asChild>
             <Link to="/">Voltar ao site</Link>
           </Button>
@@ -154,48 +158,53 @@ export function ObrigadoPage() {
   };
 
   return (
-    <main className="min-h-dvh bg-pk-white px-4 pb-16 pt-6 text-pk-ink">
+    <main className="min-h-dvh bg-cream px-4 pb-16 pt-6 text-ink">
       <div className="mx-auto w-full max-w-md space-y-4">
         {/* Top Red Status Box */}
-        <section className="rounded-2xl bg-pk-red p-5 text-pk-white" role="status" aria-live="polite">
-          <h1 className="font-display text-3xl">✅ Pagamento aprovado!</h1>
-          <p className="mt-2">
+        <section
+          className="rounded-3xl bg-pk-red p-5.5 text-pk-white shadow-[0_4px_0_var(--brand-deep)]"
+          role="status"
+          aria-live="polite"
+        >
+          <h1 className="font-display text-2xl font-extrabold sm:text-3xl">✅ Pagamento aprovado!</h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-pk-white/95">
             {videoReady ? (
               <>
-                O vídeo de <span>{childName}</span> está pronto!
+                O vídeo de <strong>{childName}</strong> está pronto!
               </>
             ) : (
               <>
-                O Papai Noel está gravando o vídeo de <span>{childName}</span>…
+                O Papai Noel está gravando o vídeo de <strong>{childName}</strong>…
               </>
             )}
           </p>
           <div
-            className="mt-3 h-2 overflow-hidden rounded-full bg-pk-white/25"
+            className="mt-3.5 h-2.5 overflow-hidden rounded-full bg-pk-white/25"
             role="progressbar"
+            aria-label="Progresso da gravação"
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={videoProgress}
           >
             <div
-              className="h-full bg-pk-white transition-all duration-700"
+              className="h-full rounded-full bg-pk-white transition-all duration-700"
               style={{ width: `${videoProgress}%` }}
             />
           </div>
           {videoReady ? null : (
-            <p className="mt-2 flex items-center gap-2 text-sm text-pk-white/85">
-              <LoaderCircle className="size-4 motion-safe:animate-spin" />
+            <p className="mt-2.5 flex items-center gap-2 text-sm text-pk-white/90">
+              <LoaderCircle className="size-4 shrink-0 motion-safe:animate-spin" />
               Gravando na oficina… você também recebe o link por e-mail.
             </p>
           )}
         </section>
 
         {videoReady ? (
-          <section className="rounded-2xl border-2 border-pk-red p-4">
-            <p className="text-lg font-semibold">🎉 O vídeo de {childName} está pronto!</p>
+          <section className="tactile-card p-5">
+            <p className="text-lg font-extrabold">🎉 O vídeo de {childName} está pronto!</p>
             <Link
               to={`/video/${order.orderId}?k=${order.accessToken}`}
-              className="mt-3 flex min-h-12 items-center justify-center rounded-xl bg-pk-red font-semibold text-pk-white"
+              className="tactile-cta mt-3"
             >
               Assistir agora
             </Link>
@@ -250,18 +259,18 @@ export function ObrigadoPage() {
 
         {/* WhatsApp Opt-in */}
         {!waSaved ? (
-          <section className="rounded-2xl border border-pk-line p-4">
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold">
+          <section className="tactile-card p-4.5">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-bold">
               <input
                 type="checkbox"
                 checked={waChecked}
                 onChange={(e) => setWaChecked(e.target.checked)}
-                className="size-6 shrink-0 accent-[var(--pk-red)]"
+                className="size-5.5 shrink-0 accent-[var(--pk-red)]"
               />
               Quero receber o vídeo e avisos pelo WhatsApp
             </label>
             {waChecked ? (
-              <div className="mt-2">
+              <div className="mt-2.5">
                 <input
                   aria-label="WhatsApp com DDD"
                   inputMode="tel"
@@ -273,7 +282,7 @@ export function ObrigadoPage() {
                 <button
                   type="button"
                   onClick={handleSaveWa}
-                  className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl bg-pk-red font-semibold text-pk-white"
+                  className="tactile-cta mt-3"
                 >
                   Confirmar WhatsApp
                 </button>
@@ -281,7 +290,7 @@ export function ObrigadoPage() {
             ) : null}
           </section>
         ) : (
-          <p role="status" className="rounded-2xl border border-pk-line p-4 text-sm">
+          <p role="status" className="tactile-card p-4 text-sm font-semibold">
             ✅ Pronto! Você também vai receber o vídeo e os avisos pelo WhatsApp.
           </p>
         )}
@@ -472,7 +481,7 @@ export function ObrigadoPage() {
 
         <Link
           to={`/video/${order.orderId}?k=${order.accessToken}`}
-          className="flex min-h-14 items-center justify-center rounded-xl bg-pk-red px-4 text-center text-lg font-semibold text-pk-white"
+          className="tactile-cta text-center"
         >
           <span>Acompanhar o vídeo de {childName} 🎅</span>
         </Link>

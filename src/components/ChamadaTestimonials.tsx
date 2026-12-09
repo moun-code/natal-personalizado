@@ -100,11 +100,18 @@ export function ChamadaTestimonials() {
           aria-label="Depoimento anterior"
           onClick={() => scrollToIdx(activeIdx - 1)}
           disabled={activeIdx === 0}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-night-deep/80 text-snow transition hover:border-gold hover:text-gold disabled:opacity-40"
+          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gold/40 bg-night-deep/85 text-snow transition hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowLeft className="size-4" />
         </button>
-        <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-snow/15">
+        <div
+          className="h-2 flex-1 overflow-hidden rounded-full bg-snow/15"
+          role="progressbar"
+          aria-label="Progresso dos depoimentos"
+          aria-valuemin={1}
+          aria-valuemax={TESTIMONIALS.length}
+          aria-valuenow={activeIdx + 1}
+        >
           <div
             className="h-full rounded-full bg-gradient-to-r from-brand to-gold transition-all duration-300"
             style={{ width: `${progressPct}%` }}
@@ -115,36 +122,36 @@ export function ChamadaTestimonials() {
           aria-label="Próximo depoimento"
           onClick={() => scrollToIdx(activeIdx + 1)}
           disabled={activeIdx === TESTIMONIALS.length - 1}
-          className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-gold/35 bg-night-deep/80 text-snow transition hover:border-gold hover:text-gold disabled:opacity-40"
+          className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gold/40 bg-night-deep/85 text-snow transition hover:border-gold hover:text-gold disabled:cursor-not-allowed disabled:opacity-40"
         >
           <ArrowRight className="size-4" />
         </button>
       </div>
 
-      <p className="mt-2 text-[11px] text-snow/60">Deslize para o lado para ver mais depoimentos →</p>
+      <p className="mt-2 text-xs text-snow/75">Deslize para o lado para ver mais depoimentos →</p>
 
       {/* Horizontal compact cards */}
       <div
         ref={scrollerRef}
         onScroll={handleScroll}
-        className="mt-3 flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="mt-3 flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {TESTIMONIALS.map((item) => (
-          <article key={item.name} className="w-[84%] shrink-0 snap-start sm:w-[74%]">
-            <div className="relative rounded-2xl border border-gold/50 bg-snow p-4 text-ink shadow-sm">
+          <article key={item.name} className="w-[85%] shrink-0 snap-start sm:w-[74%]">
+            <div className="relative rounded-[20px] border-[1.5px] border-[#e5dfd5] bg-white p-4.5 text-ink shadow-[0_3.5px_0_#dfd8cc]">
               <div className="flex items-center gap-1.5">
                 <span className="flex items-center gap-0.5 text-amber-500" aria-hidden="true">
                   {[0, 1, 2, 3, 4].map((i) => (
                     <Star key={i} className="size-3.5 fill-current" />
                   ))}
                 </span>
-                <span className="text-xs font-bold text-ink">{item.rating}</span>
+                <span className="text-xs font-extrabold text-ink">{item.rating}</span>
               </div>
-              <p className="mt-2.5 text-sm leading-relaxed text-ink/90">{item.text}</p>
+              <p className="mt-2.5 text-[14.5px] leading-[1.55] text-ink/90">{item.text}</p>
               {/* Speech bubble tail */}
               <span
                 aria-hidden="true"
-                className="absolute -bottom-2 left-6 size-3.5 rotate-45 border-r border-b border-gold/50 bg-snow"
+                className="absolute -bottom-2 left-6 size-3.5 rotate-45 border-r-[1.5px] border-b-[1.5px] border-[#e5dfd5] bg-white"
               />
             </div>
 
@@ -152,22 +159,22 @@ export function ChamadaTestimonials() {
               <img
                 src={item.avatar}
                 alt={item.name}
-                width={40}
-                height={40}
+                width={42}
+                height={42}
                 loading="lazy"
-                className="size-10 shrink-0 rounded-full border border-gold/50 object-cover"
+                className="size-10.5 shrink-0 rounded-full border-2 border-gold/60 object-cover"
               />
               <div className="min-w-0">
                 <p className="flex items-center gap-1.5 text-sm font-bold text-snow">
                   <span className="truncate">{item.name}</span>
                   <span
                     title="Compra verificada"
-                    className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300"
+                    className="inline-flex size-4 shrink-0 items-center justify-center rounded-full bg-emerald-500/25 text-emerald-300"
                   >
                     <Check className="size-2.5 stroke-[3]" />
                   </span>
                 </p>
-                <p className="truncate text-[11px] text-snow/70">{item.meta}</p>
+                <p className="truncate text-xs text-snow/80">{item.meta}</p>
               </div>
             </div>
           </article>

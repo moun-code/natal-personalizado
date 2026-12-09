@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-route
 import { ChamadaPage } from "@/pages/ChamadaPage";
 import { trackFunnelEvent, trackPageView } from "@/lib/tracking";
 import { applyRouteSeo } from "@/lib/seo";
+import { bindQuizSoundListeners } from "@/lib/soundEffects";
 
 const MagicLayer = lazy(() => import("@/components/MagicLayer").then((m) => ({ default: m.MagicLayer })));
 const HomePage = lazy(() => import("@/pages/HomePage").then((m) => ({ default: m.HomePage })));
@@ -34,6 +35,7 @@ const AdminPage = lazy(() => import("@/pages/AdminPage").then((m) => ({ default:
 
 function RouteObserver() {
   const { pathname } = useLocation();
+  useEffect(() => bindQuizSoundListeners(), []);
   useEffect(() => {
     window.scrollTo(0, 0);
     applyRouteSeo(pathname);

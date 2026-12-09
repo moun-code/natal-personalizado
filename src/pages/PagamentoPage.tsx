@@ -69,19 +69,19 @@ const BUMP_ITEMS: Array<{
 
 function CardBadgesRow({ provider = "mp" }: { provider?: "mp" | "cakto" }) {
   return (
-    <div className="mt-2 rounded-[12px] border border-ink/10 bg-ink/[.03] px-3 py-2 text-[12px] text-ink/70">
+    <div className="mt-3 rounded-2xl border-[1.5px] border-[#e5dfd5] bg-white px-3.5 py-3 text-xs text-muted-foreground shadow-[0_2.5px_0_#dfd8cc]">
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-        <span className="flex items-center gap-1">
-          <LockKeyhole className="size-3.5" />
+        <span className="flex items-center gap-1 font-semibold text-ink/85">
+          <LockKeyhole className="size-3.5 text-pine" />
           Compra 100% segura
         </span>
-        <span className="flex items-center gap-1">
-          <ShieldCheck className="size-3.5" />
+        <span className="flex items-center gap-1 font-semibold text-ink/85">
+          <ShieldCheck className="size-3.5 text-pine" />
           Garantia de 7 dias
         </span>
         <span>
           Pagamento processado {provider === "cakto" ? "pela" : "pelo"}{" "}
-          <b className="font-bold text-ink/80">{provider === "cakto" ? "Cakto" : "Mercado Pago"}</b>
+          <b className="font-bold text-ink">{provider === "cakto" ? "Cakto" : "Mercado Pago"}</b>
         </span>
       </div>
       <div className="mt-1.5 flex flex-wrap items-center justify-center gap-1" aria-label="Meios aceitos">
@@ -507,29 +507,35 @@ export function PagamentoPage() {
     <div className="festive-checkout relative min-h-screen overflow-hidden bg-cream text-ink">
       {/* Exit-intent R$ 19,90 modal */}
       {exitModalOpen ? (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4">
-          <div className="relative w-full max-w-md rounded-lg border border-gold/40 bg-cream p-6 text-left text-ink shadow-lg">
+        <div
+          className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="exit-offer-title"
+        >
+          <div className="tactile-card relative w-full max-w-md p-6 text-left">
             <button
               type="button"
               onClick={() => setExitModalOpen(false)}
-              className="absolute top-4 right-4 opacity-70 hover:opacity-100"
-              aria-label="Fechar"
+              className="absolute top-3 right-3 grid size-10 cursor-pointer place-items-center rounded-full text-muted-foreground hover:bg-black/5 hover:text-ink"
+              aria-label="Fechar oferta"
             >
-              <X className="size-4" />
+              <X className="size-5" />
             </button>
-            <h2 className="pr-5 font-display text-2xl leading-snug font-semibold">
+            <h2 id="exit-offer-title" className="pr-8 font-display text-2xl leading-tight font-extrabold">
               Espera! 🎅 Faz o vídeo de <span>{childName}</span> por {formatCurrencyBRL(cfg.prices.exitOfferPix)}
             </h2>
-            <p className="mt-2 text-base text-ink/70">Só agora, nesta tela.</p>
-            <Button
-              className="mt-4 min-h-14 w-full whitespace-normal text-lg font-bold"
+            <p className="mt-2 text-base text-muted-foreground">Só agora, nesta tela.</p>
+            <button
+              type="button"
+              className="tactile-cta mt-5"
               disabled={busy === "exit"}
               onClick={() => void handleAcceptExitOffer()}
             >
-              {busy === "exit" ? <LoaderCircle className="motion-safe:animate-spin" /> : null}
+              {busy === "exit" ? <LoaderCircle className="size-5 motion-safe:animate-spin" /> : null}
               {busy === "exit" ? "Gerando seu Pix…" : `Quero por ${formatCurrencyBRL(cfg.prices.exitOfferPix)}`}
-            </Button>
-            <Button variant="link" className="mt-2 w-full" onClick={() => setExitModalOpen(false)}>
+            </button>
+            <Button variant="link" className="mt-2 min-h-11 w-full text-muted-foreground" onClick={() => setExitModalOpen(false)}>
               Não, obrigado
             </Button>
           </div>
@@ -639,13 +645,13 @@ export function PagamentoPage() {
               className="-mx-4 block aspect-[3/1] w-[calc(100%+2rem)] max-w-none object-cover"
             />
 
-            <div className="mt-3 flex gap-3 rounded-[14px] border border-ink/10 bg-pk-soft/40 p-2">
-              <div className="relative h-[84px] w-[132px] shrink-0 overflow-hidden rounded-[10px] bg-ink">
+            <div className="tactile-card mt-4 flex gap-3.5 p-3">
+              <div className="relative h-[88px] w-[132px] shrink-0 overflow-hidden rounded-xl bg-ink">
                 <img
                   src="/images/checkout/papai-noel-checkout.webp"
                   alt="Prévia do vídeo do Papai Noel"
                   width={132}
-                  height={84}
+                  height={88}
                   className="size-full object-cover object-left opacity-90"
                 />
                 <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center">
@@ -664,21 +670,21 @@ export function PagamentoPage() {
                 </span>
               </div>
               <div className="min-w-0">
-                <p className="text-[15px] font-bold leading-tight">
+                <p className="text-[15.5px] font-extrabold leading-tight text-ink">
                   Vídeo do Papai Noel para <span data-clarity-mask="true">{childName}</span>
                 </p>
-                <ul className="mt-1 space-y-0.5 text-[12.5px] leading-snug text-ink/80">
+                <ul className="mt-1.5 space-y-1 text-[13px] leading-snug text-ink/85">
                   <li>
-                    <span className="text-pk-red">✓</span> Fala o nome e lê a cartinha
+                    <span className="font-bold text-pine">✓</span> Fala o nome e lê a cartinha
                   </li>
                   <li>
-                    <span className="text-pk-red">✓</span> Entrega em menos de 24 horas no e-mail
+                    <span className="font-bold text-pine">✓</span> Entrega em menos de 24 horas no e-mail
                   </li>
                   <li>
-                    <span className="text-pk-red">✓</span> 100% personalizado para sua criança - do começo ao fim do vídeo, tudinho!
+                    <span className="font-bold text-pine">✓</span> 100% personalizado para sua criança - do começo ao fim do vídeo, tudinho!
                   </li>
                   <li>
-                    <span className="text-pk-red">✓</span> Assista e baixe quando quiser
+                    <span className="font-bold text-pine">✓</span> Assista e baixe quando quiser
                   </li>
                 </ul>
               </div>
@@ -734,10 +740,10 @@ export function PagamentoPage() {
               className="mt-3 block aspect-[1920/600] w-full rounded-lg"
             />
 
-            <section className="mt-5 rounded-[14px] border border-ink/10 p-3">
-              <h2 className="text-base font-extrabold text-pk-red-dark">🎁 Quer deixar a surpresa ainda maior?</h2>
-              <p className="mb-2 text-[12.5px] text-ink/70">Extras opcionais</p>
-              <ul className="divide-y divide-ink/10 rounded-[14px] border border-ink/15 bg-pack-cream">
+            <section className="tactile-card mt-5 p-4">
+              <h2 className="text-[17px] font-extrabold text-ink">🎁 Quer deixar a surpresa ainda maior?</h2>
+              <p className="mt-0.5 mb-3 text-[13px] font-medium text-muted-foreground">Extras opcionais para adicionar ao pedido</p>
+              <ul className="divide-y divide-[#eae4d9] rounded-2xl border-[1.5px] border-[#e5dfd5] bg-[#faf7f2]">
                 {BUMP_ITEMS.map((item) => {
                   const checked = item.key === "extra_child" ? extraOpen : order.bumps[item.key];
                   return (
@@ -807,17 +813,17 @@ export function PagamentoPage() {
 
         {/* Payment Section (Pix QR or Payment Method Selector) */}
         {order.pixCharge && method === "pix" && !pixExpired ? (
-          <div className="mt-5 rounded-2xl border border-ink/15 bg-snow p-5 text-center">
-            <h2 className="text-2xl font-semibold">Falta só escanear e pagar</h2>
+          <div className="tactile-card mt-5 p-5 text-center">
+            <h2 className="text-2xl font-extrabold">Falta só escanear e pagar</h2>
             <img
               src={`data:image/png;base64,${order.pixCharge.imageBase64}`}
               alt="QR Code do Pix"
               width={280}
               height={280}
-              className="mx-auto mt-4 size-64 bg-snow p-2"
+              className="mx-auto mt-4 size-64 rounded-2xl border border-[#e5dfd5] bg-white p-3"
             />
-            <p className="mt-3 text-sm" role="timer">
-              Validade real do Pix: <b className="font-mono text-lg tabular-nums">{pixCountdownStr}</b>
+            <p className="mt-3 text-sm text-muted-foreground" role="timer">
+              Validade real do Pix: <b className="font-mono text-lg font-extrabold text-ink tabular-nums">{pixCountdownStr}</b>
             </p>
             <input
               aria-label="Código Pix copia e cola"
@@ -825,31 +831,32 @@ export function PagamentoPage() {
               value={order.pixCharge.payload}
               className="field text-xs"
             />
-            <Button
+            <button
+              type="button"
               onClick={() => {
                 navigator.clipboard.writeText(order.pixCharge!.payload).catch(() => {});
                 setCopiedPix(true);
                 setTimeout(() => setCopiedPix(false), 2500);
               }}
-              className="mt-3 h-14 w-full bg-pk-red text-base text-pk-white hover:bg-pk-red-dark"
+              className="tactile-cta mt-3"
             >
-              {copiedPix ? <Check className="size-4" /> : <Copy className="size-4" />}
+              {copiedPix ? <Check className="size-5" /> : <Copy className="size-5" />}
               {copiedPix ? "Copiado!" : "Copiar código Pix"}
-            </Button>
-            <p className="mt-4 flex items-center justify-center gap-2 text-sm text-pine">
+            </button>
+            <p className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-pine">
               <LoaderCircle className="size-4 motion-safe:animate-spin" />
               Aguardando pagamento…
             </p>
             <Button
               variant="outline"
               onClick={handleApprovePayment}
-              className="mt-3 min-h-11 w-full border-dashed border-pine text-xs font-semibold text-pine"
+              className="mt-3 min-h-11 w-full border-dashed border-pine text-xs font-bold text-pine"
             >
               ✅ Simular pagamento aprovado (para testar pós-compra)
             </Button>
             <Button
               variant="link"
-              className="mt-2"
+              className="mt-2 min-h-11"
               onClick={() => {
                 const updated = updateOrder(order.orderId, (prev) => ({ ...prev, pixCharge: null }));
                 if (updated) setOrder(updated);
@@ -861,12 +868,12 @@ export function PagamentoPage() {
           </div>
         ) : (
           <>
-            <div className="mt-4 flex items-baseline justify-between rounded-[12px] border border-ink/10 bg-snow px-4 py-2">
-              <b className="text-lg">Total</b>
-              <strong className="text-[26px] text-pk-red tabular-nums">{formatCurrencyBRL(total)}</strong>
+            <div className="tactile-card mt-5 flex items-baseline justify-between px-4.5 py-3">
+              <b className="text-lg font-extrabold">Total</b>
+              <strong className="text-[26px] font-extrabold text-pk-red tabular-nums">{formatCurrencyBRL(total)}</strong>
             </div>
 
-            <div role="radiogroup" aria-label="Forma de pagamento" className="mt-3 grid grid-cols-2 gap-2">
+            <div role="radiogroup" aria-label="Forma de pagamento" className="mt-3.5 grid grid-cols-2 gap-2.5">
               {(["pix", "card"] as const).map((m) => (
                 <button
                   key={m}
@@ -874,11 +881,7 @@ export function PagamentoPage() {
                   role="radio"
                   aria-checked={method === m}
                   onClick={() => setMethod(m)}
-                  className={`flex min-h-12 items-center justify-center gap-2 rounded-[12px] border-2 text-[15px] font-bold ${
-                    method === m
-                      ? "border-pk-red bg-pk-soft/60 text-pk-red-dark"
-                      : "border-ink/15 bg-snow text-ink/75"
-                  }`}
+                  className={`tactile-option ${method === m ? "is-selected" : ""}`}
                 >
                   {m === "pix" ? <QrCode className="size-4" /> : <CreditCard className="size-4" />}
                   {m === "pix" ? "Pix" : "Cartão de crédito"}
@@ -887,9 +890,9 @@ export function PagamentoPage() {
             </div>
 
             {method === "pix" ? (
-              <div className="mt-2">
+              <div className="mt-3">
                 {showCpfField ? (
-                  <label className="mb-3 block text-sm font-semibold">
+                  <label className="mb-3 block text-sm font-bold">
                     CPF do responsável (opcional)
                     <input
                       value={cpfInput}
@@ -901,36 +904,36 @@ export function PagamentoPage() {
                       placeholder="Digite o CPF: 000.000.000-00"
                       className="field mt-1"
                     />
-                    {cpfError ? <span className="mt-1 block text-xs text-destructive">{cpfError}</span> : null}
+                    {cpfError ? <span className="mt-1 block text-xs font-semibold text-destructive">{cpfError}</span> : null}
                   </label>
                 ) : (
                   <button
                     type="button"
                     onClick={() => setShowCpfField(true)}
-                    className="mb-2 text-xs font-semibold text-ink/60 underline"
+                    className="mb-2 inline-flex min-h-10 cursor-pointer items-center text-xs font-bold text-muted-foreground underline underline-offset-3 hover:text-ink"
                   >
                     + informar CPF (opcional)
                   </button>
                 )}
 
-                <Button
+                <button
                   type="button"
                   disabled={!!busy}
                   onClick={() => void handleGeneratePix()}
-                  className="h-auto min-h-16 w-full flex-col gap-0 whitespace-normal rounded-[14px] bg-pk-red px-4 py-3 text-pk-white shadow-[0_8px_20px_rgba(200,16,46,.25)] hover:bg-pk-red-dark"
+                  className="tactile-cta flex-col gap-0.5 py-3.5"
                 >
-                  <span className="flex items-center gap-2 text-[19px] font-extrabold">
-                    {busy === "pix" ? <LoaderCircle className="motion-safe:animate-spin" /> : <LockKeyhole />}
+                  <span className="flex items-center gap-2 text-[18px] font-extrabold">
+                    {busy === "pix" ? <LoaderCircle className="size-5 motion-safe:animate-spin" /> : <LockKeyhole className="size-5" />}
                     Finalizar minha surpresa →
                   </span>
-                  <span className="text-[14px] font-semibold opacity-90">
+                  <span className="text-[13.5px] font-semibold opacity-95">
                     {pixExpired ? "Gerar novo Pix" : "Gerar Pix"} • {formatCurrencyBRL(total)}
                   </span>
-                </Button>
+                </button>
               </div>
             ) : (
-              <form onSubmit={handleCardSubmit} className="mt-3 space-y-3 rounded-2xl border border-ink/15 bg-snow p-4">
-                <label className="block text-sm font-semibold">
+              <form onSubmit={handleCardSubmit} className="tactile-card mt-3.5 space-y-3.5 p-4.5">
+                <label className="block text-sm font-bold">
                   Número do cartão
                   <input
                     type="text"
@@ -949,7 +952,7 @@ export function PagamentoPage() {
                     className="field mt-1"
                   />
                 </label>
-                <label className="block text-sm font-semibold">
+                <label className="block text-sm font-bold">
                   Nome impresso no cartão
                   <input
                     type="text"
@@ -960,12 +963,12 @@ export function PagamentoPage() {
                   />
                 </label>
                 <div className="grid grid-cols-2 gap-3">
-                  <label className="block text-sm font-semibold">
+                  <label className="block text-sm font-bold">
                     Validade
                     <input
                       type="text"
                       inputMode="numeric"
-                      placeholder="Digite a validade: MM/AA"
+                      placeholder="MM/AA"
                       maxLength={5}
                       value={cardExpiry}
                       onChange={(e) => {
@@ -975,12 +978,12 @@ export function PagamentoPage() {
                       className="field mt-1"
                     />
                   </label>
-                  <label className="block text-sm font-semibold">
+                  <label className="block text-sm font-bold">
                     CVV
                     <input
                       type="text"
                       inputMode="numeric"
-                      placeholder="Digite o CVV: 123"
+                      placeholder="123"
                       maxLength={4}
                       value={cardCvv}
                       onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
@@ -988,7 +991,7 @@ export function PagamentoPage() {
                     />
                   </label>
                 </div>
-                <label className="block text-sm font-semibold">
+                <label className="block text-sm font-bold">
                   Parcelamento
                   <select
                     value={installments}
@@ -1002,14 +1005,14 @@ export function PagamentoPage() {
                     ))}
                   </select>
                 </label>
-                <Button
+                <button
                   type="submit"
                   disabled={!!busy}
-                  className="min-h-16 w-full rounded-[14px] bg-pk-red text-lg font-extrabold text-pk-white shadow-[0_8px_20px_rgba(200,16,46,.25)] hover:bg-pk-red-dark"
+                  className="tactile-cta mt-2"
                 >
-                  {busy === "card" ? <LoaderCircle className="motion-safe:animate-spin" /> : <LockKeyhole />}
+                  {busy === "card" ? <LoaderCircle className="size-5 motion-safe:animate-spin" /> : <LockKeyhole className="size-5" />}
                   {busy === "card" ? "Processando…" : `Pagar com cartão · ${formatCurrencyBRL(total)}`}
-                </Button>
+                </button>
               </form>
             )}
 
@@ -1019,13 +1022,13 @@ export function PagamentoPage() {
         )}
 
         {errorMsg ? (
-          <p role="alert" className="mt-3 rounded-md border-l-4 border-destructive bg-destructive/5 p-3 text-sm">
+          <p role="alert" className="mt-3 rounded-2xl border-[1.5px] border-destructive/40 bg-destructive/10 p-3.5 text-sm font-semibold text-destructive">
             {errorMsg}
           </p>
         ) : null}
 
-        <details className="group mt-5 rounded-[14px] bg-pack-warm p-4">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-base font-semibold">
+        <details className="tactile-card group mt-6 p-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-base font-extrabold">
             Perguntas frequentes
             <ChevronDown className="size-5 transition-transform group-open:rotate-180" />
           </summary>
