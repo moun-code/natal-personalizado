@@ -60,6 +60,7 @@ export async function syncOrderToCloud(order: OrderRecord): Promise<void> {
     giftWish: firstChild?.giftWish ?? "",
     behaviorNote: firstChild?.behaviorNote ?? "",
     note: firstChild?.note ?? "",
+    selecoes: firstChild?.selecoes ? JSON.stringify(firstChild.selecoes) : "",
     tone: firstChild?.tone ?? "Carinhoso",
     letterText: firstChild?.scriptText ?? "",
     childrenCount: order.children.length,

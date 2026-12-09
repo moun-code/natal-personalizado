@@ -27,6 +27,23 @@ import {
   OrderRecord,
 } from "@/lib/orderStore";
 import { buildCaktoCheckoutUrl, syncOrderToCloud } from "@/lib/orderSync";
+import { EscolhaTela, GradeOpcoes } from "@/components/EscolhaTela";
+import {
+  COMBINADOS,
+  COMBINADOS_MAX,
+  CONQUISTAS,
+  CONQUISTAS_MAX,
+  CONQUISTAS_VISIVEIS,
+  GRUPOS_PRESENTE,
+  IDADES,
+  IDADE_MAIS_DE_12,
+  PRESENTES,
+  PRESENTE_SURPRESA,
+  REMETENTES,
+  listaEmTexto,
+  minuscula,
+  type Selecoes,
+} from "@/config/opcoes";
 import { trackChamadaStep, trackFunnelEvent, trackInitiateCheckout, trackLead, trackViewContent } from "@/lib/tracking";
 
 type StepId =
@@ -37,7 +54,8 @@ type StepId =
   | "belief"
   | "gift"
   | "praise"
-  | "note"
+  | "sender"
+  | "combos"
   | "contact"
   | "writing"
   | "seal"
@@ -45,15 +63,9 @@ type StepId =
   | "envelope"
   | "letter";
 
-const AGE_OPTIONS = ["2", "3", "4", "5", "6", "7", "8", "9", "10+"];
-const GIFT_CHIPS = ["Boneca", "Bicicleta", "Videogame", "Carrinho", "Lego", "Pelúcia", "Outro"];
-const PRAISE_CHIPS = [
-  "Aprendeu a ler",
-  "Foi muito obediente",
-  "Ajudou em casa",
-  "Foi corajosa",
-  "Cuidou do irmão",
-];
+// Passos que viram tela de escolha (só opções) depois que o vídeo do Papai Noel congela.
+const ESCOLHA_STEPS: StepId[] = ["age", "gift", "praise", "sender", "combos"];
+const TOTAL_PASSOS = 7; // nome, idade, acredita, presente, conquista, quem manda, combinados
 
 const FALLBACK_CAPTIONS: Record<string, { text: string }> = {
   C01: {
@@ -549,12 +561,17 @@ export function ChamadaPage() {
     name: queryStep ? "Helena" : "",
     childGender: (queryStep ? "Menina" : "") as ChildGender | "",
     age: queryStep ? "6" : "",
+    idadeCod: queryStep ? "6" : "",
+    presenteCod: queryStep ? "boneca" : "",
+    conquistaCods: (queryStep ? ["ler", "cuidou_irmao"] : []) as string[],
+    remetenteCod: queryStep ? "mamae" : "",
+    combinadoCods: [] as string[],
     beliefIndex: 0,
-    gift: queryStep ? "Bicicleta rosa" : "",
+    gift: queryStep ? "Boneca" : "",
     praise: queryStep ? "Aprendeu a ler e cuidou do irmãozinho" : "",
     childLetter: "",
     noteSender: queryStep ? "Mamãe" : "",
-    note: queryStep ? "Com muito carinho de toda a família!" : "",
+    note: "",
     customerName: queryStep ? "Camila Silva" : "",
     relationship: queryStep ? "Mamãe" : "",
     email: queryStep ? "camila@exemplo.com" : "",
@@ -562,6 +579,8 @@ export function ChamadaPage() {
     consent: true,
   }));
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [abaPresente, setAbaPresente] = useState<string>(GRUPOS_PRESENTE[0]);
+  const [maisConquistas, setMaisConquistas] = useState(false);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
 
   const [generatedLetter, setGeneratedLetter] = useState<string | null>(() =>
@@ -714,7 +733,8 @@ Papai Noel 🎅`
       belief: ["C05", "C04B", "C06", "C07"],
       gift: ["C06", "C07", "C10"],
       praise: ["C07", "C10", "C11"],
-      note: ["C10", "C11", "C12"],
+      sender: ["C10", "C11", "C12"],
+      combos: ["C10", "C11", "C12"],
       contact: ["C10", "C11", "C12", "C13", "C14"],
     };
     const nextList = upcomingByStep[step];
@@ -756,7 +776,7 @@ Papai Noel 🎅`
 
   const playClip = (
     slot: string,
-    opts: { silent?: boolean; next?: string[]; onReveal?: () => void } = {}
+    opts: { silent?: boolean; next?: string[]; onReveal?: () => void; revealOnEnd?: boolean } = {}
   ): Promise<void> => {
     const src = getClipUrl(slot);
     if (!src || playedSlotsRef.current.has(slot)) {
@@ -793,7 +813,7 @@ Papai Noel 🎅`
     targetVid.loop = false;
     targetVid.muted = !!opts.silent || mutedRef.current;
     const targetIdx = targetVid === videoRefs[0].current ? 0 : 1;
-    const revealAt = opts.onReveal ? getRevealTime(mediaRef.current.captions[slot]) : null;
+    const revealAt = opts.onReveal && !opts.revealOnEnd ? getRevealTime(mediaRef.current.captions[slot]) : null;
     let revealed = false;
     const triggerReveal = () => {
       if (!revealed && seq === playSeqRef.current) {
@@ -1012,12 +1032,13 @@ Papai Noel 🎅`
     if (bubbleVideoRef.current) bubbleVideoRef.current.muted = next;
   };
 
-  const advanceWithClip = async (slot: string, nextStep: StepId, preloadNext: string[] = []) => {
+  const advanceWithClip = async (slot: string, nextStep: StepId, preloadNext: string[] = [], revealOnEnd = false) => {
     setPanelVisible(false);
     setStep(nextStep);
     await playClip(slot, {
       next: preloadNext,
       onReveal: () => setPanelVisible(true),
+      revealOnEnd,
     });
   };
 
@@ -1041,11 +1062,12 @@ Papai Noel 🎅`
       return;
     }
     setErrorMsg(null);
-    await advanceWithClip("C03", "age", ["C04"]);
+    await advanceWithClip("C03", "age", ["C04"], true);
   };
 
-  const handleStepAge = async (age: string) => {
-    setForm((prev) => ({ ...prev, age }));
+  const handleStepAge = async () => {
+    if (!form.idadeCod) return;
+    setErrorMsg(null);
     await advanceWithClip("C04", "belief", ["C04B", "C05"]);
   };
 
@@ -1055,16 +1077,13 @@ Papai Noel 🎅`
     if (idx === 2) {
       await playClip("C04B", { next: ["C05"] });
     }
-    await advanceWithClip("C05", "gift", ["C06"]);
+    await advanceWithClip("C05", "gift", ["C06"], true);
   };
 
   const handleStepGift = async () => {
-    if (form.gift.trim().length < 2) {
-      setErrorMsg("Conte o presente pedido.");
-      return;
-    }
+    if (!form.presenteCod) return;
     setErrorMsg(null);
-    await advanceWithClip("C06", "praise", ["C07"]);
+    await advanceWithClip("C06", "praise", ["C07"], true);
   };
 
   const startEarlyLetterDraft = (praiseVal: string) => {
@@ -1080,21 +1099,75 @@ Papai Noel 🎅`
   };
 
   const handleStepPraise = async () => {
-    if (form.praise.trim().length < 5) {
-      setErrorMsg("Conte um pouquinho mais (mín. 5 letras).");
-      return;
-    }
+    if (!form.conquistaCods.length) return;
     setErrorMsg(null);
     startEarlyLetterDraft(form.praise);
-    await advanceWithClip("C07", "note", ["C10", "C11"]);
+    await advanceWithClip("C07", "sender", ["C10", "C11"], true);
   };
 
-  const handleStepNote = async (skip: boolean) => {
-    if (skip) setForm((prev) => ({ ...prev, note: "" }));
+  // "Quem manda" -> combinados (ainda sem vídeo próprio do Papai Noel: a tela entra direto, sobre o quadro congelado)
+  const handleStepSender = () => {
+    if (!form.remetenteCod) return;
+    setErrorMsg(null);
+    setForm((prev) => ({ ...prev, note: "" }));
+    setStep("combos");
+    setPanelVisible(true);
+  };
+
+  const handleStepCombos = (skip: boolean) => {
+    if (skip) setForm((prev) => ({ ...prev, combinadoCods: [] }));
     setPanelVisible(false);
     setStep("contact");
     videoRefs[activeVideoIdxRef.current]?.current?.pause();
     setPanelVisible(true);
+  };
+
+  // Escolhas -> textos que a carta e o pedido já usavam (presente, conquista, quem manda) + códigos para a montagem.
+  const escolherIdade = (cod: string) => {
+    setForm((prev) => ({ ...prev, idadeCod: cod, age: cod === "mais12" ? IDADE_MAIS_DE_12 : cod }));
+  };
+  const escolherPresente = (cod: string) => {
+    const op = cod === PRESENTE_SURPRESA.codigo ? PRESENTE_SURPRESA : PRESENTES.find((o) => o.codigo === cod);
+    setForm((prev) => ({
+      ...prev,
+      presenteCod: cod,
+      gift: cod === PRESENTE_SURPRESA.codigo ? "Um presente surpresa" : (op?.rotulo ?? ""),
+    }));
+  };
+  const escolherConquista = (cod: string) => {
+    setForm((prev) => {
+      let cods = prev.conquistaCods.includes(cod) ? prev.conquistaCods.filter((c) => c !== cod) : [...prev.conquistaCods, cod];
+      if (cods.length > CONQUISTAS_MAX) cods = cods.slice(cods.length - CONQUISTAS_MAX);
+      const rotulos = cods.map((c) => CONQUISTAS.find((o) => o.codigo === c)?.rotulo ?? "");
+      return { ...prev, conquistaCods: cods, praise: listaEmTexto(rotulos.map((r, i) => (i ? minuscula(r) : r))) };
+    });
+  };
+  const escolherRemetente = (cod: string) => {
+    const rotulo = REMETENTES.find((o) => o.codigo === cod)?.rotulo ?? "";
+    setForm((prev) => ({ ...prev, remetenteCod: cod, noteSender: rotulo, relationship: rotulo }));
+  };
+  const escolherCombinado = (cod: string) => {
+    setForm((prev) => {
+      let cods = prev.combinadoCods.includes(cod) ? prev.combinadoCods.filter((c) => c !== cod) : [...prev.combinadoCods, cod];
+      if (cods.length > COMBINADOS_MAX) cods = cods.slice(cods.length - COMBINADOS_MAX);
+      return { ...prev, combinadoCods: cods };
+    });
+  };
+  const selecoes: Selecoes = {
+    idade_cod: form.idadeCod,
+    presente_cod: form.presenteCod,
+    conquista_cod: form.conquistaCods,
+    remetente_cod: form.remetenteCod,
+    combinado_cod: form.combinadoCods,
+  };
+  const resumoEscolhas = (ate: StepId): string[] => {
+    const r: string[] = [];
+    if (firstName) r.push(`Para ${firstName}`);
+    if (ate !== "age" && form.idadeCod) r.push(IDADES.find((o) => o.codigo === form.idadeCod)?.rotulo ?? "");
+    if ((ate === "praise" || ate === "sender" || ate === "combos") && form.gift) r.push(`Pediu: ${form.gift}`);
+    if ((ate === "sender" || ate === "combos") && form.praise) r.push(form.praise);
+    if (ate === "combos" && form.noteSender) r.push(`Carta: ${form.noteSender}`);
+    return r.filter(Boolean);
   };
 
   const c11StateRef = useRef({ done: false, deadline: null as number | null, at: 0 });
@@ -1140,6 +1213,7 @@ Papai Noel 🎅`
           behaviorNote: form.praise.trim(),
           noteSender: sender,
           note: form.note.trim(),
+          selecoes,
           beliefIndex: form.beliefIndex,
           customerName: form.customerName.trim(),
           relationship: sender,
@@ -1490,6 +1564,7 @@ Papai Noel 🎅`
           behaviorNote: form.praise.trim() || "Espalhou alegria o ano inteiro",
           noteSender: sender,
           note: form.note.trim(),
+          selecoes,
           customerName: form.customerName.trim() || "Responsável",
           relationship: sender,
           customerEmail: form.email.trim() || "contato@exemplo.com",
@@ -2031,7 +2106,113 @@ Papai Noel 🎅`
         <EnvelopeScene name={firstName} image={media.clips.envelope} onOpen={openLetterView} />
       ) : null}
 
-      {panelVisible ? (
+      {panelVisible && step === "age" ? (
+        <EscolhaTela
+          passo={2}
+          total={TOTAL_PASSOS}
+          resumo={resumoEscolhas("age")}
+          titulo={`Quantos anos ${firstName || "a criança"} tem?`}
+          subtitulo="O Papai Noel conta isso no vídeo."
+          continuarDesligado={!form.idadeCod}
+          onContinuar={() => void handleStepAge()}
+        >
+          <GradeOpcoes opcoes={IDADES} selecionados={[form.idadeCod]} onEscolher={escolherIdade} colunas={3} />
+        </EscolhaTela>
+      ) : null}
+
+      {panelVisible && step === "gift" ? (
+        <EscolhaTela
+          passo={4}
+          total={TOTAL_PASSOS}
+          resumo={resumoEscolhas("gift")}
+          titulo={`O que ${firstName || "a criança"} pediu de presente?`}
+          subtitulo="Escolha o que mais combina. O Papai Noel fala do presente no vídeo."
+          continuarDesligado={!form.presenteCod}
+          onContinuar={() => void handleStepGift()}
+        >
+          <div className="escolha-abas" role="tablist" aria-label="Tipos de presente">
+            {GRUPOS_PRESENTE.map((g) => (
+              <button
+                key={g}
+                type="button"
+                role="tab"
+                aria-selected={abaPresente === g}
+                className={`escolha-aba ${abaPresente === g ? "is-selected" : ""}`}
+                onClick={() => setAbaPresente(g)}
+              >
+                {g}
+              </button>
+            ))}
+          </div>
+          <GradeOpcoes
+            opcoes={PRESENTES.filter((p) => p.grupo === abaPresente)}
+            selecionados={[form.presenteCod]}
+            onEscolher={escolherPresente}
+            variante="cartao"
+            colunas={3}
+          />
+          <GradeOpcoes
+            opcoes={[{ ...PRESENTE_SURPRESA, rotulo: "🎁 É surpresa! Deixa com o Papai Noel" }]}
+            selecionados={[form.presenteCod]}
+            onEscolher={escolherPresente}
+            variante="linha"
+          />
+        </EscolhaTela>
+      ) : null}
+
+      {panelVisible && step === "praise" ? (
+        <EscolhaTela
+          passo={5}
+          total={TOTAL_PASSOS}
+          resumo={resumoEscolhas("praise")}
+          titulo={`O que ${firstName || "a criança"} fez de especial este ano?`}
+          subtitulo={`O Papai Noel vai falar com orgulho no vídeo. Escolha até ${CONQUISTAS_MAX}.`}
+          continuarDesligado={!form.conquistaCods.length}
+          onContinuar={() => void handleStepPraise()}
+        >
+          <GradeOpcoes
+            opcoes={maisConquistas ? CONQUISTAS : CONQUISTAS.filter((c, i) => i < CONQUISTAS_VISIVEIS || form.conquistaCods.includes(c.codigo))}
+            selecionados={form.conquistaCods}
+            onEscolher={escolherConquista}
+          />
+          {!maisConquistas && CONQUISTAS.length > CONQUISTAS_VISIVEIS ? (
+            <button type="button" className="escolha-mais" onClick={() => setMaisConquistas(true)}>
+              Ver mais conquistas ({CONQUISTAS.length - CONQUISTAS_VISIVEIS})
+            </button>
+          ) : null}
+        </EscolhaTela>
+      ) : null}
+
+      {panelVisible && step === "sender" ? (
+        <EscolhaTela
+          passo={6}
+          total={TOTAL_PASSOS}
+          resumo={resumoEscolhas("sender")}
+          titulo="Em nome de quem o vídeo vai ser enviado?"
+          subtitulo="O Papai Noel conta quem escreveu para ele e manda um abraço."
+          continuarDesligado={!form.remetenteCod}
+          onContinuar={handleStepSender}
+        >
+          <GradeOpcoes opcoes={REMETENTES} selecionados={[form.remetenteCod]} onEscolher={escolherRemetente} />
+        </EscolhaTela>
+      ) : null}
+
+      {panelVisible && step === "combos" ? (
+        <EscolhaTela
+          passo={7}
+          total={TOTAL_PASSOS}
+          resumo={resumoEscolhas("combos")}
+          titulo={`Que combinados o Papai Noel faz com ${firstName || "a criança"} para o ano que vem?`}
+          subtitulo={`Ele pede com carinho e fecha cada um com um “Combinado?”. Escolha até ${COMBINADOS_MAX}.`}
+          continuarDesligado={!form.combinadoCods.length}
+          onContinuar={() => handleStepCombos(false)}
+          onPular={() => handleStepCombos(true)}
+        >
+          <GradeOpcoes opcoes={COMBINADOS} selecionados={form.combinadoCods} onEscolher={escolherCombinado} variante="linha" />
+        </EscolhaTela>
+      ) : null}
+
+      {panelVisible && !ESCOLHA_STEPS.includes(step) ? (
         <div
           data-call-answer="true"
           onClickCapture={(e) => {
@@ -2142,24 +2323,6 @@ Papai Noel 🎅`
               </form>
             ) : null}
 
-            {step === "age" ? (
-              <div>
-                <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-                  {AGE_OPTIONS.map((age) => (
-                    <Button
-                      key={age}
-                      variant="ghost"
-                      type="button"
-                      className={`${secondaryBtnCls} chamada-age px-2`}
-                      onClick={() => void handleStepAge(age)}
-                    >
-                      {age}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
             {step === "belief" ? (
               <div className="flex flex-col gap-3.5 sm:gap-4">
                 {[
@@ -2178,158 +2341,6 @@ Papai Noel 🎅`
                   </Button>
                 ))}
               </div>
-            ) : null}
-
-            {step === "gift" ? (
-              <form
-                className="flex flex-col gap-3.5 sm:gap-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void handleStepGift();
-                }}
-              >
-                <div className="mt-2 flex flex-wrap gap-2.5 sm:gap-3">
-                  {GIFT_CHIPS.map((chip) => {
-                    const isOther = chip === "Outro";
-                    return (
-                      <Button
-                        key={chip}
-                        variant="ghost"
-                        type="button"
-                        className={chipCls(form.gift === chip)}
-                        onClick={() => {
-                          setForm((prev) => ({ ...prev, gift: isOther ? "" : chip }));
-                          if (isOther) document.getElementById("ch-gift")?.focus();
-                        }}
-                      >
-                        {chip}
-                      </Button>
-                    );
-                  })}
-                </div>
-                <div>
-                  <input
-                    id="ch-gift"
-                    aria-label="O que pediu de presente?"
-                    placeholder="Digite aqui o presente pedido..."
-                    data-clarity-mask="true"
-                    maxLength={200}
-                    value={form.gift}
-                    onFocus={scrollFieldIntoView}
-                    onChange={(e) => setForm((prev) => ({ ...prev, gift: e.target.value }))}
-                    className={fieldCls}
-                  />
-                  <p className="mt-1.5 text-xs font-semibold leading-snug text-gold">
-                    ✍️ Escreva corretamente e sem abreviações para entendermos bem — o Papai Noel falará do jeito que você escrever!
-                  </p>
-                </div>
-                <Button variant="ghost" type="submit" className={primaryBtnCls}>
-                  Contar para o Papai Noel
-                </Button>
-              </form>
-            ) : null}
-
-            {step === "praise" ? (
-              <form
-                className="flex flex-col gap-3.5 sm:gap-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void handleStepPraise();
-                }}
-              >
-                <div className="mt-2 flex flex-wrap gap-2.5 sm:gap-3">
-                  {PRAISE_CHIPS.map((chip) => (
-                    <Button
-                      key={chip}
-                      variant="ghost"
-                      type="button"
-                      className={chipCls(form.praise === chip)}
-                      onClick={() => setForm((prev) => ({ ...prev, praise: chip }))}
-                    >
-                      {chip}
-                    </Button>
-                  ))}
-                </div>
-                <div>
-                  <textarea
-                    id="ch-praise"
-                    aria-label="O que fez de bonito este ano?"
-                    placeholder="Digite aqui o que ela fez de bonito este ano..."
-                    data-clarity-mask="true"
-                    rows={2}
-                    maxLength={400}
-                    value={form.praise}
-                    onFocus={scrollFieldIntoView}
-                    onChange={(e) => setForm((prev) => ({ ...prev, praise: e.target.value }))}
-                    className={`${fieldCls} py-3`}
-                  />
-                  <p className="mt-1.5 text-xs font-semibold leading-snug text-gold">
-                    ✍️ Escreva corretamente e de forma clara para entendermos tudo — o Papai Noel falará do jeito que você escrever!
-                  </p>
-                </div>
-                <Button variant="ghost" type="submit" className={primaryBtnCls}>
-                  Contar para o Papai Noel
-                </Button>
-              </form>
-            ) : null}
-
-            {step === "note" ? (
-              <form
-                className="flex flex-col gap-3.5 sm:gap-4"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void handleStepNote(false);
-                }}
-              >
-                <input
-                  id="ch-note-sender"
-                  aria-label="Quem Manda o Recado"
-                  placeholder="Quem manda o recado? (ex.: Mamãe, Papai, Vovó Ana)"
-                  data-clarity-mask="true"
-                  autoComplete="off"
-                  maxLength={80}
-                  value={form.noteSender}
-                  onFocus={scrollFieldIntoView}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      noteSender: e.target.value,
-                      relationship: e.target.value,
-                    }))
-                  }
-                  className={fieldCls}
-                />
-                <div>
-                  <textarea
-                    id="ch-note"
-                    aria-label="Recado (mensagem)"
-                    placeholder="Digite aqui seu recado carinhoso (opcional)..."
-                    data-clarity-mask="true"
-                    rows={2}
-                    maxLength={160}
-                    value={form.note}
-                    onFocus={scrollFieldIntoView}
-                    onChange={(e) => setForm((prev) => ({ ...prev, note: e.target.value }))}
-                    className={`${fieldCls} py-3`}
-                  />
-                  <div className="mt-1.5 flex items-start justify-between gap-2">
-                    <p className="text-xs font-semibold leading-snug text-gold">
-                      ✍️ Escreva certinho e sem abreviações para entendermos bem — o Papai Noel falará do jeito que você escrever!
-                    </p>
-                    <p className="shrink-0 text-right text-xs text-snow/70" aria-live="polite">
-                      {form.note.length}/160
-                    </p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 sm:gap-3.5">
-                  <Button variant="ghost" type="button" className={secondaryBtnCls} onClick={() => void handleStepNote(true)}>
-                    Pular
-                  </Button>
-                  <Button variant="ghost" type="submit" className={primaryBtnCls}>
-                    Enviar recado
-                  </Button>
-                </div>
-              </form>
             ) : null}
 
             {step === "contact" ? (
@@ -2382,29 +2393,6 @@ Papai Noel 🎅`
                   onChange={(e) => setForm((prev) => ({ ...prev, customerName: e.target.value }))}
                   className={fieldCls}
                 />
-                <div>
-                  <input
-                    id="ch-relationship"
-                    aria-label="O que você é da criança?"
-                    placeholder="O que você é da criança? (ex.: Mamãe, Papai, Vovó Ana)"
-                    data-clarity-mask="true"
-                    autoComplete="off"
-                    maxLength={80}
-                    value={form.noteSender || form.relationship}
-                    onFocus={scrollFieldIntoView}
-                    onChange={(e) =>
-                      setForm((prev) => ({
-                        ...prev,
-                        noteSender: e.target.value,
-                        relationship: e.target.value,
-                      }))
-                    }
-                    className={fieldCls}
-                  />
-                  <p className="mt-1.5 text-xs font-semibold leading-snug text-gold">
-                    ✍️ Escreva certinho (ex.: Mamãe, Papai, Vovó Ana) — o Papai Noel falará do jeito que você escrever!
-                  </p>
-                </div>
                 <input
                   id="ch-email"
                   aria-label="E-mail"

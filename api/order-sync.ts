@@ -85,6 +85,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       giftWish: capStr(b.giftWish, 200),
       behaviorNote: capStr(b.behaviorNote, 500),
       note: capStr(b.note, 200),
+      selecoes: capStr(b.selecoes, 600),
       tone: capStr(b.tone, 30),
       letterText: capStr(b.letterText, 4000),
       visitorId: capStr(b.visitorId, 80),

@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { getSiteConfig } from "@/config/siteConfig";
 import { generateSantaLetter } from "@/lib/letterGenerator";
+import type { Selecoes } from "@/config/opcoes";
 
 export type ToneType = "Carinhoso" | "Engraçado" | "Motivacional";
 export type PackageType = "video" | "magico" | "completo";
@@ -18,6 +19,8 @@ export interface ChildOrderProfile {
   behaviorNote: string;
   noteSender?: string;
   note?: string;
+  /** Códigos das opções escolhidas (o painel monta o vídeo por eles). */
+  selecoes?: Selecoes;
   tone: ToneType;
   scriptText: string;
   approved: boolean;
@@ -208,6 +211,7 @@ export async function createOrder(input: {
   behaviorNote: string;
   noteSender?: string;
   note?: string;
+  selecoes?: Selecoes;
   tone?: ToneType;
   beliefIndex?: number;
   extraChildren?: Array<{
@@ -258,6 +262,7 @@ export async function createOrder(input: {
       behaviorNote: input.behaviorNote.trim(),
       noteSender: resolvedNoteSender,
       note: input.note?.trim(),
+      selecoes: input.selecoes,
       tone: input.tone || "Carinhoso",
       scriptText: mainLetter,
       approved: !!input.autoApprove,
