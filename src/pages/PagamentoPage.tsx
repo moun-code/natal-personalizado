@@ -231,9 +231,10 @@ export function PagamentoPage() {
       currency: "BRL",
     });
     if (order) {
-      void syncOrderToCloud(order).finally(() => {
-        window.location.assign(buildCaktoCheckoutUrl(cfg.externalCheckoutUrl, order));
-      });
+      // Não trava o cliente esperando a planilha: espera no máximo 800 ms e segue para o Cakto.
+      // O fetch usa keepalive, então a gravação continua em segundo plano depois da troca de página.
+      const irParaCheckout = () => window.location.assign(buildCaktoCheckoutUrl(cfg.externalCheckoutUrl, order));
+      void Promise.race([syncOrderToCloud(order).catch(() => undefined), new Promise((r) => setTimeout(r, 800))]).then(irParaCheckout);
     } else {
       window.location.assign(cfg.externalCheckoutUrl);
     }
