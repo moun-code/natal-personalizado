@@ -1728,7 +1728,7 @@ Papai Noel 🎅`
                 >
                   <Check className="size-3.5 stroke-[3]" />
                 </span>
-                <span>✉️ Recebe tudo no seu E-mail informado em menos de 24 horas</span>
+                <span>📲 Recebe tudo no seu WhatsApp em até 1 hora</span>
               </li>
               <li className="flex items-start gap-3">
                 <span
@@ -1780,7 +1780,7 @@ Papai Noel 🎅`
                   <span aria-hidden="true">🔒</span> Pagamento único
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/20 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
-                  <span aria-hidden="true">✉️</span> Entrega em menos de 24h no e-mail
+                  <span aria-hidden="true">📲</span> Entrega em até 1 hora no seu WhatsApp
                 </span>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-snow/20 bg-snow/10 px-3 py-1.5 text-xs font-semibold text-snow">
                   <span aria-hidden="true">♾️</span> Acesso vitalício
