@@ -66,6 +66,10 @@ function InlineBlank({
   );
 }
 
+// "Ana e Pedro", "Ana, Pedro" ou "Ana/Pedro" são duas crianças; "Maria Luísa" e "João da Silva" são uma só
+const variosNomes = (v: string) => /[,&+/;]|\s+e\s+/i.test(v);
+const MSG_VARIOS_NOMES = "Cada vídeo é feito para uma criança só. Escreva apenas um nome.";
+
 export function PedidoPage() {
   const navigate = useNavigate();
   const cfg = getSiteConfig();
@@ -113,6 +117,7 @@ export function PedidoPage() {
   const validateLetterStep = () => {
     const errs: Record<string, string> = {};
     if (form.childName.trim().length < 2) errs.childName = "Informe o nome da criança";
+    else if (variosNomes(form.childName)) errs.childName = MSG_VARIOS_NOMES;
     const ageNum = Number(form.childAge);
     if (!ageNum || ageNum < 1 || ageNum > 17) errs.childAge = "Informe a idade (1 a 17)";
     if (!form.childGender) errs.childGender = "Selecione o gênero da criança (Menino ou Menina)";
@@ -128,6 +133,8 @@ export function PedidoPage() {
       )
     ) {
       errs.extraChildren = "Confira nome, idade, presente e comportamento de todas as crianças.";
+    } else if (form.extraChildren.some((c) => variosNomes(c.childName))) {
+      errs.extraChildren = MSG_VARIOS_NOMES;
     }
     return errs;
   };
