@@ -1,14 +1,74 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Gift, LoaderCircle, MessageCircle, Sparkles } from "lucide-react";
+import { Check, Gift, MessageCircle, Play, Sparkles } from "lucide-react";
 import { Snowfall } from "@/components/Snowfall";
 import { SiteFooter } from "@/components/SiteHeader";
-import { getSiteConfig } from "@/config/siteConfig";
 import { getOrder } from "@/lib/orderStore";
 import { playQuizSound } from "@/lib/soundEffects";
 
+const PAINEL_URL =
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PAINEL_URL ||
+  "https://operacao.crazymanpromos.tech";
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+/** Pergunta ao painel a cada 10 s se o vídeo já pode ser visto. Depois de 3 min avisa que vai demorar. */
+function useVideo(orderId: string) {
+  const [link, setLink] = useState("");
+  const [demorou, setDemorou] = useState(false);
+
+  useEffect(() => {
+    if (!UUID.test(orderId)) {
+      setDemorou(true);
+      return;
+    }
+    let ativo = true;
+    let timer = 0;
+    const inicio = Date.now();
+    const consultar = async () => {
+      try {
+        const res = await fetch(`${PAINEL_URL}/api/video?pedido=${orderId}`, { cache: "no-store" });
+        const data = (await res.json()) as { pronto?: boolean; link?: string };
+        if (ativo && data.pronto && data.link) {
+          setLink(data.link);
+          playQuizSound("festa");
+          return;
+        }
+      } catch {
+        // sem rede ou painel reiniciando: tenta de novo
+      }
+      if (!ativo) return;
+      const passou = Date.now() - inicio;
+      if (passou > 3 * 60_000) setDemorou(true);
+      timer = window.setTimeout(consultar, passou > 3 * 60_000 ? 30_000 : 10_000);
+    };
+    void consultar();
+    return () => {
+      ativo = false;
+      window.clearTimeout(timer);
+    };
+  }, [orderId]);
+
+  return { link, demorou };
+}
+
+/** Espera: imagem borrada e escura para ninguém achar que já é o vídeo. */
+function Preparando() {
+  return (
+    <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-2xl border border-gold/40">
+      <img src="/images/santa-example-br.webp" alt="" className="size-full scale-110 object-cover blur-md brightness-[0.3]" />
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3">
+        <span aria-hidden="true" className="size-14 rounded-full border-4 border-white/20 border-t-gold motion-safe:animate-spin" />
+        <p className="mt-1 text-lg font-extrabold text-white">Preparando o vídeo...</p>
+        <p className="rounded-full bg-gold px-3 py-1 text-xs font-extrabold text-night-deep">Ainda não está pronto</p>
+      </div>
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-white/20">
+        <div className="ty-barra h-full w-1/3 bg-gold" />
+      </div>
+    </div>
+  );
+}
+
 export function AgradecimentoPage() {
-  const cfg = getSiteConfig();
   const searchParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
   const queryOrderId = (
     searchParams?.get("pedido") ||
@@ -21,85 +81,25 @@ export function AgradecimentoPage() {
   const effectiveOrderId = queryOrderId || lastOrder?.orderId || "";
   const childFirstName = lastOrder?.children?.[0]?.childName?.trim().split(/\s+/)[0] || "";
 
+  const { link: videoLink, demorou } = useVideo(effectiveOrderId);
+
   // Animação dinâmica de progresso da oficina (1 -> 2 -> 3)
   const [stage, setStage] = useState(1);
 
   useEffect(() => {
     playQuizSound("festa");
     const t1 = window.setTimeout(() => setStage(2), 700);
-    const t2 = window.setTimeout(() => setStage(3), 1500);
     return () => {
       window.clearTimeout(t1);
-      window.clearTimeout(t2);
     };
   }, []);
 
-  // Número fixo atual como reserva (fallback)
-  const queryWhats = searchParams?.get("whats") || "";
-  const envWhats = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_WHATSAPP_NUMBER || "";
-  const rawFallbackPhone = (queryWhats || cfg.supportWhatsapp || envWhats || "5513996650781").replace(/\D/g, "");
-  const fallbackPhone =
-    rawFallbackPhone && !rawFallbackPhone.startsWith("55") && (rawFallbackPhone.length === 10 || rawFallbackPhone.length === 11)
-      ? `55${rawFallbackPhone}`
-      : rawFallbackPhone;
-
-  const [resolvedPhone, setResolvedPhone] = useState<string>(fallbackPhone);
-  const [loadingPhone, setLoadingPhone] = useState<boolean>(true);
-  const phonePromiseRef = useRef<Promise<string> | null>(null);
-
-  useEffect(() => {
-    let active = true;
-
-    if (!phonePromiseRef.current) {
-      const controller = new AbortController();
-      const timeoutId = window.setTimeout(() => controller.abort(), 2000);
-      const apiUrl = `https://operacao.crazymanpromos.tech/api/numero?pedido=${encodeURIComponent(effectiveOrderId)}`;
-
-      phonePromiseRef.current = fetch(apiUrl, {
-        method: "GET",
-        signal: controller.signal,
-        headers: { Accept: "application/json" },
-      })
-        .then(async (res) => {
-          if (!res.ok) throw new Error(`HTTP ${res.status}`);
-          const data = (await res.json()) as { linha?: string; numero?: string };
-          const apiDigits = String(data?.numero || "").replace(/\D/g, "");
-          if (apiDigits.length < 10) throw new Error("Número inválido");
-          return !apiDigits.startsWith("55") && (apiDigits.length === 10 || apiDigits.length === 11)
-            ? `55${apiDigits}`
-            : apiDigits;
-        })
-        .catch(() => fallbackPhone)
-        .finally(() => {
-          window.clearTimeout(timeoutId);
-        });
-    }
-
-    void phonePromiseRef.current.then((num) => {
-      if (!active) return;
-      setResolvedPhone(num || fallbackPhone);
-      setLoadingPhone(false);
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [effectiveOrderId, fallbackPhone]);
-
-  const waMessageParts = [
-    "Olá! 🎅 Acabei de efetuar o pagamento do Vídeo + Carta do Papai Noel e gostaria de solicitar o recebimento do meu pedido por aqui!",
-  ];
-  if (childFirstName) waMessageParts.push(`Criança: ${childFirstName}`);
-  if (effectiveOrderId) waMessageParts.push(`Pedido: ${effectiveOrderId}`);
-  const mensagem = waMessageParts.join("\n");
-  const whatsappUrl = resolvedPhone
-    ? `https://wa.me/${resolvedPhone}?text=${encodeURIComponent(mensagem)}`
-    : `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+  const etapa = videoLink ? 3 : stage;
 
   const steps = [
     { id: 1, label: "Pagamento aprovado" },
-    { id: 2, label: "Na fila da Oficina" },
-    { id: 3, label: "Envio no WhatsApp" },
+    { id: 2, label: "Preparando o vídeo" },
+    { id: 3, label: "Vídeo pronto" },
   ];
 
   return (
@@ -111,17 +111,9 @@ export function AgradecimentoPage() {
           100% { transform: scale(1); opacity: 1; }
         }
         .ty-pop { animation: ty-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
-        .ty-wa-pill {
-          background: linear-gradient(180deg, #2ee672 0%, #1ea851 100%) !important;
-          box-shadow: 0 6px 0 #127337, 0 12px 22px rgba(0, 0, 0, 0.42), inset 0 2px 0 rgba(255, 255, 255, 0.4) !important;
-        }
-        .ty-wa-pill:hover {
-          background: linear-gradient(180deg, #35ee7a 0%, #22b859 100%) !important;
-        }
-        .ty-wa-pill:active {
-          box-shadow: 0 1px 0 #127337, 0 5px 12px rgba(0, 0, 0, 0.35) !important;
-          animation: none !important;
-          transform: translateY(5px);
+        @keyframes ty-barra { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+        @media (prefers-reduced-motion: no-preference) {
+          .ty-barra { animation: ty-barra 1.8s ease-in-out infinite; }
         }
       `}</style>
 
@@ -174,10 +166,10 @@ export function AgradecimentoPage() {
             <div
               aria-hidden="true"
               className="absolute top-3.5 left-6 h-0.5 bg-gradient-to-r from-emerald-400 to-gold transition-all duration-700"
-              style={{ width: stage === 1 ? "0%" : stage === 2 ? "44%" : "calc(100% - 3rem)" }}
+              style={{ width: etapa === 1 ? "0%" : etapa === 2 ? "44%" : "calc(100% - 3rem)" }}
             />
             {steps.map((s) => {
-              const active = stage >= s.id;
+              const active = etapa >= s.id;
               return (
                 <div key={s.id} className="relative z-10 flex w-1/3 flex-col items-center gap-1.5">
                   <span
@@ -187,7 +179,7 @@ export function AgradecimentoPage() {
                         : "border-snow/35 bg-night text-snow/75"
                     }`}
                   >
-                    {active ? <Check className="size-3.5 stroke-[3]" /> : s.id}
+                    {active && (s.id !== 2 || videoLink) ? <Check className="size-3.5 stroke-[3]" /> : s.id}
                   </span>
                   <span
                     className={`text-[11.5px] leading-tight font-semibold transition-colors duration-500 ${
@@ -202,45 +194,49 @@ export function AgradecimentoPage() {
           </div>
         </div>
 
-        {/* Card principal com CTA do WhatsApp */}
+        {/* Card principal: o vídeo, e o WhatsApp como cópia */}
         <div className="mt-6 w-full rounded-3xl border-2 border-dashed border-gold/80 bg-night-deep/90 p-5 shadow-frame sm:p-6">
-          <p className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-[0.2em] text-gold uppercase">
-            <Sparkles className="size-3.5" aria-hidden="true" />
-            Próximo passo
-          </p>
+          <div aria-live="polite">
+            <p className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-[0.2em] text-gold uppercase">
+              <Sparkles className="size-3.5" aria-hidden="true" />
+              {videoLink ? "Chegou!" : demorou ? "Está quase" : "Agora mesmo"}
+            </p>
 
-          <p className="mt-2.5 text-base font-bold leading-snug text-snow sm:text-lg">
-            Clique no botão abaixo para solicitar o recebimento do{" "}
-            <span className="text-gold">Vídeo + Carta</span> pelo WhatsApp
-          </p>
+            <p className="mt-2.5 text-base font-bold leading-snug text-snow sm:text-lg">
+              {videoLink ? (
+                <>
+                  O vídeo {childFirstName ? <>de <span className="text-gold">{childFirstName}</span></> : "do Papai Noel"} está pronto!
+                </>
+              ) : demorou ? (
+                <>
+                  O Papai Noel ainda está caprichando no <span className="text-gold">Vídeo + Carta</span>. Pode fechar esta
+                  tela: avisamos você quando ficar pronto.
+                </>
+              ) : (
+                <>
+                  O Papai Noel está preparando o vídeo{childFirstName ? <> de <span className="text-gold">{childFirstName}</span></> : ""}...
+                </>
+              )}
+            </p>
 
-          <a
-            href={loadingPhone ? undefined : whatsappUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-disabled={loadingPhone}
-            onClick={(e) => {
-              if (loadingPhone) e.preventDefault();
-            }}
-            className={`chamada-response chamada-primary ty-wa-pill relative mt-5 inline-flex items-center justify-center gap-2.5 overflow-hidden text-lg ${
-              loadingPhone ? "pointer-events-none opacity-75" : ""
-            }`}
-          >
-            {loadingPhone ? (
-              <>
-                <LoaderCircle className="size-6 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
-                <span>Carregando...</span>
-              </>
-            ) : (
-              <>
-                <MessageCircle className="size-6 shrink-0 fill-current" aria-hidden="true" />
-                <span>Ir para o WhatsApp</span>
-              </>
-            )}
-          </a>
+            {!videoLink && !demorou && <p className="mt-2 text-sm text-snow/80">Leva poucos minutos. Pode esperar nesta tela.</p>}
+          </div>
 
-          <p className="mt-3 text-xs text-snow/80">
-            Atendimento rápido direto da Oficina do Polo Norte
+          {!videoLink && <Preparando />}
+
+          {videoLink && (
+            <a
+              href={videoLink}
+              className="chamada-response chamada-primary relative mt-5 inline-flex items-center justify-center gap-2.5 overflow-hidden text-lg"
+            >
+              <Play className="size-6 shrink-0 fill-current" aria-hidden="true" />
+              <span>Ver o vídeo</span>
+            </a>
+          )}
+
+          <p className="mt-4 flex items-center justify-center gap-2 text-sm text-snow/80">
+            <MessageCircle className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
+            Também enviamos para o seu WhatsApp.
           </p>
         </div>
 
