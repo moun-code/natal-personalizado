@@ -57,8 +57,8 @@ function Preparando() {
     <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-2xl border border-gold/40">
       <img src="/images/santa-example-br.webp" alt="" className="size-full scale-110 object-cover blur-md brightness-[0.3]" />
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3">
-        <span aria-hidden="true" className="size-14 rounded-full border-4 border-white/20 border-t-gold motion-safe:animate-spin" />
-        <p className="mt-1 text-lg font-extrabold text-white">Preparando o vídeo...</p>
+        <span aria-hidden="true" className="size-10 rounded-full border-4 border-white/20 sm:size-14 border-t-gold motion-safe:animate-spin" />
+        <p className="mt-1 text-base font-extrabold text-white sm:text-lg">Preparando o vídeo...</p>
         <p className="rounded-full bg-gold px-3 py-1 text-xs font-extrabold text-night-deep">Ainda não está pronto</p>
       </div>
       <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-white/20">
@@ -97,9 +97,9 @@ export function AgradecimentoPage() {
   const etapa = videoLink ? 3 : stage;
 
   const steps = [
-    { id: 1, label: "Pagamento aprovado" },
-    { id: 2, label: "Preparando o vídeo" },
-    { id: 3, label: "Vídeo pronto" },
+    { id: 1, label: "Pago" },
+    { id: 2, label: "Preparando" },
+    { id: 3, label: "Pronto" },
   ];
 
   return (
@@ -125,22 +125,22 @@ export function AgradecimentoPage() {
         className="pointer-events-none absolute top-20 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full bg-gold/10 blur-3xl"
       />
 
-      <main className="relative z-10 mx-auto flex max-w-lg flex-col items-center px-4 pt-12 pb-16 text-center sm:px-6 sm:pt-16">
+      <main className="relative z-10 mx-auto flex max-w-lg flex-col items-center px-4 pt-6 pb-12 text-center sm:px-6 sm:pt-16 sm:pb-16">
         {/* Selo de confirmação */}
         <div className="ty-pop relative flex items-center justify-center">
-          <div className="relative flex size-20 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_10px_28px_rgba(16,185,129,0.35)] sm:size-24">
-            <Check className="size-10 stroke-[3] sm:size-12" />
+          <div className="relative flex size-14 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_10px_28px_rgba(16,185,129,0.35)] sm:size-24">
+            <Check className="size-7 stroke-[3] sm:size-12" />
           </div>
         </div>
 
         {/* Pill de status */}
-        <div className="mt-5 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold tracking-wide text-emerald-300 uppercase">
+        <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 sm:mt-5 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold tracking-wide text-emerald-300 uppercase">
           <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
           <span>Pedido Confirmado</span>
         </div>
 
         {/* Título principal */}
-        <h1 className="mt-4 font-display text-3xl font-extrabold leading-tight text-snow sm:text-4xl">
+        <h1 className="mt-3 font-display text-[26px] font-extrabold leading-tight text-balance text-snow sm:mt-4 sm:text-4xl">
           {childFirstName ? (
             <>
               A magia para <span className="text-gold">{childFirstName}</span> já começou!
@@ -152,21 +152,21 @@ export function AgradecimentoPage() {
           )}
         </h1>
 
-        <p className="mt-2.5 max-w-md text-[15px] leading-relaxed text-snow/85 sm:text-base">
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-balance text-snow/85 sm:text-base">
           O Papai Noel já recebeu o seu pedido aqui na Oficina do Polo Norte.
         </p>
 
         {/* Barra de progresso dinâmica em 3 passos */}
-        <div className="mt-6 w-full rounded-2xl border border-gold/30 bg-night-deep/80 px-4 py-4 backdrop-blur-xs">
-          <div className="relative flex items-center justify-between">
+        <div className="mt-4 w-full rounded-2xl border border-gold/30 bg-night-deep/80 px-2 py-3 backdrop-blur-xs sm:mt-6">
+          <div className="relative flex items-start">
             <div
               aria-hidden="true"
-              className="absolute top-3.5 right-6 left-6 h-0.5 bg-snow/20"
+              className="absolute top-3.5 right-[16.67%] left-[16.67%] h-0.5 bg-snow/20"
             />
             <div
               aria-hidden="true"
-              className="absolute top-3.5 left-6 h-0.5 bg-gradient-to-r from-emerald-400 to-gold transition-all duration-700"
-              style={{ width: etapa === 1 ? "0%" : etapa === 2 ? "44%" : "calc(100% - 3rem)" }}
+              className="absolute top-3.5 left-[16.67%] h-0.5 bg-gradient-to-r from-emerald-400 to-gold transition-all duration-700"
+              style={{ width: etapa === 1 ? "0%" : etapa === 2 ? "33.33%" : "66.66%" }}
             />
             {steps.map((s) => {
               const active = etapa >= s.id;
@@ -182,7 +182,7 @@ export function AgradecimentoPage() {
                     {active && (s.id !== 2 || videoLink) ? <Check className="size-3.5 stroke-[3]" /> : s.id}
                   </span>
                   <span
-                    className={`text-[11.5px] leading-tight font-semibold transition-colors duration-500 ${
+                    className={`text-xs leading-tight font-semibold transition-colors duration-500 ${
                       active ? "text-snow" : "text-snow/70"
                     }`}
                   >
@@ -195,14 +195,14 @@ export function AgradecimentoPage() {
         </div>
 
         {/* Card principal: o vídeo, e o WhatsApp como cópia */}
-        <div className="mt-6 w-full rounded-3xl border-2 border-dashed border-gold/80 bg-night-deep/90 p-5 shadow-frame sm:p-6">
+        <div className="mt-4 w-full rounded-3xl border-2 border-dashed border-gold/80 bg-night-deep/90 p-4 shadow-frame sm:mt-6 sm:p-6">
           <div aria-live="polite">
             <p className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-[0.2em] text-gold uppercase">
               <Sparkles className="size-3.5" aria-hidden="true" />
               {videoLink ? "Chegou!" : demorou ? "Está quase" : "Agora mesmo"}
             </p>
 
-            <p className="mt-2.5 text-base font-bold leading-snug text-snow sm:text-lg">
+            <p className="mt-2 text-base font-bold leading-snug text-balance text-snow sm:text-lg">
               {videoLink ? (
                 <>
                   O vídeo {childFirstName ? <>de <span className="text-gold">{childFirstName}</span></> : "do Papai Noel"} está pronto!
@@ -219,7 +219,7 @@ export function AgradecimentoPage() {
               )}
             </p>
 
-            {!videoLink && !demorou && <p className="mt-2 text-sm text-snow/80">Leva poucos minutos. Pode esperar nesta tela.</p>}
+            {!videoLink && !demorou && <p className="mt-1.5 text-sm text-balance text-snow/80">Leva poucos minutos. Pode esperar nesta tela.</p>}
           </div>
 
           {!videoLink && <Preparando />}
@@ -234,14 +234,14 @@ export function AgradecimentoPage() {
             </a>
           )}
 
-          <p className="mt-4 flex items-center justify-center gap-2 text-sm text-snow/80">
-            <MessageCircle className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
-            Também enviamos para o seu WhatsApp.
+          <p className="mt-3 text-[13px] text-balance text-snow/80 sm:text-sm">
+            <MessageCircle className="mr-1.5 inline size-4 align-[-3px] text-emerald-400" aria-hidden="true" />
+            Também enviamos pelo WhatsApp ou e-mail.
           </p>
         </div>
 
         {/* Botão secundário tátil no estilo das opções de referência */}
-        <div className="mt-6 flex w-full justify-center">
+        <div className="mt-5 flex w-full justify-center">
           <Link
             to="/chamada"
             className="chamada-response chamada-response--white relative inline-flex !min-h-12 !w-auto items-center justify-center gap-2 overflow-hidden !px-7 !py-3 !text-sm"

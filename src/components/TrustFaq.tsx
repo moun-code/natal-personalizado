@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { LockKeyhole, ShieldCheck } from "lucide-react";
 import { getSiteConfig } from "@/config/siteConfig";
-import { buildWhatsAppSupportUrl } from "@/components/SiteHeader";
+import { useSupportUrl } from "@/components/SiteHeader";
 
 export const FREE_LETTER_BADGE = "Veja a carta do Papai Noel grátis — pague só se gostar";
 export const CREATE_FREE_LETTER_CTA = "Criar a carta grátis";
@@ -17,7 +17,7 @@ export function TrustFaq({
   extra?: Array<[string, string]>;
 }) {
   const cfg = getSiteConfig();
-  const waUrl = buildWhatsAppSupportUrl(cfg.supportWhatsapp);
+  const waUrl = useSupportUrl();
   const isNight = tone === "night";
   const bodyColor = isNight ? "text-snow/85" : "text-muted-foreground";
   const cardCls = isNight

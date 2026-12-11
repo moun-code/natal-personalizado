@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { MessageCircle } from "lucide-react";
 import { getSiteConfig } from "@/config/siteConfig";
@@ -10,9 +10,36 @@ export function buildWhatsAppSupportUrl(phone: string): string | null {
   return `https://wa.me/${digits}?text=${text}`;
 }
 
+const PAINEL_URL =
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PAINEL_URL ||
+  "https://operacao.crazymanpromos.tech";
+let numeroDaVez: Promise<string> | null = null;
+
+// o painel reveza os números conectados e devolve sempre o mesmo para o mesmo visitante
+function pedirNumero(): Promise<string> {
+  let id = "";
+  try {
+    id = localStorage.getItem("suporte:id") || "";
+    if (!id) localStorage.setItem("suporte:id", (id = crypto.randomUUID()));
+  } catch {}
+  return fetch(`${PAINEL_URL}/api/numero?pedido=${id || Date.now()}`)
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => j?.numero || "")
+    .catch(() => "");
+}
+
+/** Link de suporte no número da vez; sem resposta do painel, vale o número fixo da configuração. */
+export function useSupportUrl(): string | null {
+  const fixo = getSiteConfig().supportWhatsapp;
+  const [numero, setNumero] = useState("");
+  useEffect(() => {
+    (numeroDaVez ??= pedirNumero()).then(setNumero);
+  }, []);
+  return buildWhatsAppSupportUrl(numero || fixo);
+}
+
 export function WhatsAppSupportButton({ className = "" }: { className?: string }) {
-  const cfg = getSiteConfig();
-  const url = buildWhatsAppSupportUrl(cfg.supportWhatsapp);
+  const url = useSupportUrl();
   if (!url) return null;
   return (
     <a
