@@ -46,6 +46,7 @@ import {
 } from "@/config/opcoes";
 import { trackChamadaStep, trackFunnelEvent, trackInitiateCheckout, trackLead, trackViewContent } from "@/lib/tracking";
 import { playQuizSound } from "@/lib/soundEffects";
+import { MSG_VARIOS_NOMES, variosNomes } from "@/lib/nomes";
 
 type StepId =
   | "c01"
@@ -1058,6 +1059,10 @@ Papai Noel 🎅`
   const handleStepName = async () => {
     if (form.name.trim().length < 2) {
       setErrorMsg("Escreva o nome da criança.");
+      return;
+    }
+    if (variosNomes(form.name)) {
+      setErrorMsg(MSG_VARIOS_NOMES);
       return;
     }
     if (!form.childGender) {

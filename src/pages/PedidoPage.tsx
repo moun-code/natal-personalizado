@@ -6,6 +6,7 @@ import { formatCurrencyBRL, getSiteConfig } from "@/config/siteConfig";
 import { Snowfall } from "@/components/Snowfall";
 import { SiteFooter, SiteHeader } from "@/components/SiteHeader";
 import { FREE_LETTER_BADGE } from "@/components/TrustFaq";
+import { MSG_VARIOS_NOMES, variosNomes } from "@/lib/nomes";
 import { ChildGender, createOrder, formatPhoneMask, isValidWhatsappPhone, ToneType } from "@/lib/orderStore";
 import { syncOrderToCloud } from "@/lib/orderSync";
 import { trackFunnelEvent, trackLead, trackViewContent } from "@/lib/tracking";
@@ -65,10 +66,6 @@ function InlineBlank({
     </span>
   );
 }
-
-// "Ana e Pedro", "Ana, Pedro" ou "Ana/Pedro" são duas crianças; "Maria Luísa" e "João da Silva" são uma só
-const variosNomes = (v: string) => /[,&+/;]|\s+e\s+/i.test(v);
-const MSG_VARIOS_NOMES = "Cada vídeo é feito para uma criança só. Escreva apenas um nome.";
 
 export function PedidoPage() {
   const navigate = useNavigate();
