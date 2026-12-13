@@ -1593,7 +1593,12 @@ Papai Noel 🎅`
           currency: "BRL",
           content_name: "Vídeo + Carta Personalizada do Papai Noel",
         });
-        await syncOrderToCloud(order);
+        // A planilha (Apps Script) pode levar vários segundos ou travar: o cliente não espera por ela.
+        // O envio usa keepalive e segue em segundo plano mesmo depois que a página muda.
+        await Promise.race([
+          syncOrderToCloud(order).catch(() => undefined),
+          new Promise<void>((resolve) => setTimeout(resolve, 600)),
+        ]);
         window.location.assign(buildCaktoCheckoutUrl(latestCfg.externalCheckoutUrl, order));
         return;
       }
