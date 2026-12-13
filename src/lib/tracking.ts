@@ -320,6 +320,17 @@ export function trackInitiateCheckout(params: {
   );
 }
 
+// Tela do /chamada direto no painel (fora da planilha). text/plain vai sem preflight entre domínios.
+export function trackTela(tela: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const url = `${(import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PAINEL_URL || "https://operacao.crazymanpromos.tech"}/api/tela`;
+    const body = JSON.stringify({ visitante: getOrCreateVisitorId(), tela });
+    if (navigator.sendBeacon?.(url, new Blob([body], { type: "text/plain" }))) return;
+    void fetch(url, { method: "POST", mode: "no-cors", keepalive: true, body }).catch(() => {});
+  } catch {}
+}
+
 export function trackChamadaStep(step: string, extra?: Record<string, unknown>): void {
   safeFbq("trackCustom", "ChamadaStep", { step, ...extra });
 }

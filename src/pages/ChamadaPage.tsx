@@ -44,7 +44,7 @@ import {
   minuscula,
   type Selecoes,
 } from "@/config/opcoes";
-import { trackChamadaStep, trackFunnelEvent, trackInitiateCheckout, trackLead, trackViewContent } from "@/lib/tracking";
+import { trackChamadaStep, trackTela, trackFunnelEvent, trackInitiateCheckout, trackLead, trackViewContent } from "@/lib/tracking";
 import { playQuizSound } from "@/lib/soundEffects";
 import { MSG_VARIOS_NOMES, variosNomes } from "@/lib/nomes";
 
@@ -625,6 +625,7 @@ Papai Noel 🎅`
     if (trackedStepsRef.current.has(step)) return;
     trackedStepsRef.current.add(step);
     trackChamadaStep(step);
+    if (!queryStep) trackTela(step); // ?step= é teste de tela, não conta
     if (step === "letter") {
       trackViewContent({
         content_name: "Carta + Oferta Vídeo do Papai Noel",
