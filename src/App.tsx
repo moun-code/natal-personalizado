@@ -6,8 +6,6 @@ import { applyRouteSeo } from "@/lib/seo";
 import { bindQuizSoundListeners } from "@/lib/soundEffects";
 
 const MagicLayer = lazy(() => import("@/components/MagicLayer").then((m) => ({ default: m.MagicLayer })));
-const HomePage = lazy(() => import("@/pages/HomePage").then((m) => ({ default: m.HomePage })));
-const PedidoPage = lazy(() => import("@/pages/PedidoPage").then((m) => ({ default: m.PedidoPage })));
 const CriandoPage = lazy(() => import("@/pages/CriandoPage").then((m) => ({ default: m.CriandoPage })));
 const RevisarPage = lazy(() => import("@/pages/RevisarPage").then((m) => ({ default: m.RevisarPage })));
 const PagamentoPage = lazy(() => import("@/pages/PagamentoPage").then((m) => ({ default: m.PagamentoPage })));
@@ -72,9 +70,9 @@ export function App() {
       <ConditionalMagicLayer />
       <Suspense fallback={<PageFallback />}>
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<Navigate to="/chamada" replace />} />
           <Route path="/chamada" element={<ChamadaPage />} />
-          <Route path="/pedido" element={<PedidoPage />} />
+          <Route path="/pedido" element={<Navigate to="/chamada" replace />} />
           <Route path="/criando" element={<CriandoPage />} />
           <Route path="/criando/:orderId" element={<CriandoPage />} />
           <Route path="/revisar" element={<RevisarPage />} />

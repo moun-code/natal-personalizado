@@ -75,7 +75,7 @@ export function AdminPage() {
               <Link to="/">Abrir Home (/)</Link>
             </Button>
             <Button asChild variant="outline">
-              <Link to="/pedido">Abrir /pedido</Link>
+              <Link to="/chamada">Abrir /chamada</Link>
             </Button>
           </div>
         </div>

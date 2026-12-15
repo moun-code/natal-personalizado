@@ -243,7 +243,7 @@ export function RevisarPage() {
           <div className="mt-6">
             <p className="mb-4 text-snow/80">Não encontramos este pedido neste navegador.</p>
             <Button variant="outline" asChild className="min-h-12 text-ink">
-              <Link to="/pedido">Voltar ao formulário</Link>
+              <Link to="/chamada">Voltar ao formulário</Link>
             </Button>
           </div>
         ) : currentChild ? (

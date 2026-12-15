@@ -294,7 +294,7 @@ export function PagamentoPage() {
                 <Link to="/chamada">Ir para a Chamada do Papai Noel</Link>
               </Button>
               <Button variant="outline" asChild>
-                <Link to="/pedido">Criar carta escrita</Link>
+                <Link to="/chamada">Criar carta escrita</Link>
               </Button>
             </div>
           </div>

@@ -69,7 +69,7 @@ export function SiteHeader({ tone = "light" }: { tone?: "light" | "night" }) {
           </span>
         </Link>
         <Link
-          to="/pedido"
+          to="/chamada"
           className={`hidden shrink-0 rounded-full px-5 py-2.5 text-sm font-bold tracking-[-0.01em] transition-all sm:inline-flex sm:min-h-11 sm:items-center ${
             isNight
               ? "border-[1.5px] border-gold/60 bg-night-deep/50 text-gold hover:bg-gold hover:text-night-deep"

@@ -22,7 +22,6 @@ Acesse:
 | --- | --- |
 | `/chamada` | Chamada em vídeo interativa completa (C01 → C01B → C02..C07 → Contato → Escrita ao vivo C10/C11 → Lacre C12 → Trenó C13 → Envelope com partículas → Carta aberta + vídeo exemplo + bolha circular C14 + Ingresso do Polo Norte) |
 | `/` | Landing Page completa ( luzes de Natal, neve em canvas, VSL/exemplo 720p, contador para o Natal, Como funciona, O que tem no vídeo, Extras, Avaliações, FAQ e CTA flutuante) |
-| `/pedido` | Formulário em papel envelhecido ("Querido Papai Noel", selo de cera Carinhoso/Engraçado/Motivacional, até 5 crianças, endereço e animação do envelope voando) |
 | `/criando/:orderId` | Oficina do Papai Noel com pegadas das renas e mensagens animadas |
 | `/revisar/:orderId` | Pergaminho desenrolando letra por letra com destaque do nome, edição manual, até 3 novas versões, vídeo de exemplo e aprovação |
 | `/pagamento` e `/pagamento/:orderId` | Checkout completo (variantes `A_antigo` com banner e 5 order bumps ilustrados, `B_novo` com 3 pacotes, `A_enxuto` e redirecionamento externo `B_cakto`), QR Code Pix copia-e-cola real + cartão + modal Exit-Intent de R$ 19,90 + Rastreador do Trenó |

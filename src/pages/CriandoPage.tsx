@@ -130,7 +130,7 @@ export function CriandoPage() {
           <div className="mt-8 space-y-4">
             <p className="text-sm text-gold">Pedido não encontrado neste navegador.</p>
             <Button variant="outline" asChild className="text-ink">
-              <Link to="/pedido">Voltar à carta</Link>
+              <Link to="/chamada">Voltar à carta</Link>
             </Button>
           </div>
         ) : null}

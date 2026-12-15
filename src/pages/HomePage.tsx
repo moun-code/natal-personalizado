@@ -43,7 +43,7 @@ function CreateLetterCta({ className = "" }: { className?: string }) {
       variant="festive"
       className={`h-auto min-h-14 whitespace-normal rounded-full px-7 py-4 text-[17px] font-extrabold ${className}`}
     >
-      <Link to="/pedido">
+      <Link to="/chamada">
         {CREATE_FREE_LETTER_CTA}
         <ArrowRight className="size-5" />
       </Link>
@@ -162,7 +162,7 @@ export function HomePage() {
               O Papai Noel grava um vídeo chamando seu filho pelo nome 🎅
             </h1>
             <Link
-              to="/pedido"
+              to="/chamada"
               className="mx-auto mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-gold/60 bg-pine-deep/80 px-4.5 py-2 text-sm font-bold text-gold transition-colors hover:bg-pine-panel sm:text-base"
             >
               {FREE_LETTER_BADGE}
