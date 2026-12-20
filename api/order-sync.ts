@@ -77,7 +77,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       customerEmail: capStr(b.customerEmail, 255),
       phone: capStr(b.phone, 40),
       package: capStr(b.package, 30),
-      total: typeof b.total === "number" && Number.isFinite(b.total) ? b.total : 24.9,
+      total: typeof b.total === "number" && Number.isFinite(b.total) ? b.total : 27.9,
       childName: capStr(b.childName, 80),
       childAge: typeof b.childAge === "number" ? b.childAge : capStr(b.childAge, 10),
       childGender: capStr(b.childGender, 20),
