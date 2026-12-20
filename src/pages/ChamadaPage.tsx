@@ -579,6 +579,7 @@ export function ChamadaPage() {
     customerName: queryStep ? "Camila Silva" : "",
     relationship: queryStep ? "Mamãe" : "",
     email: queryStep ? "camila@exemplo.com" : "",
+    email2: "",
     phone: queryStep ? "(11) 99999-9999" : "",
     consent: true,
   }));
@@ -1227,6 +1228,7 @@ Papai Noel 🎅`
           customerName: form.customerName.trim(),
           relationship: sender,
           customerEmail: form.email.trim(),
+          customerEmail2: form.email2.trim(),
           phone: form.phone,
           consent: true,
           preGeneratedLetter: letter,
@@ -1259,6 +1261,10 @@ Papai Noel 🎅`
     }
     if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) {
       setErrorMsg("Confira o e-mail.");
+      return;
+    }
+    if (form.email2.trim() && !/^\S+@\S+\.\S+$/.test(form.email2.trim())) {
+      setErrorMsg("Confira o e-mail alternativo ou deixe em branco.");
       return;
     }
     if (!isValidWhatsappPhone(form.phone, "+55")) {
@@ -1578,6 +1584,7 @@ Papai Noel 🎅`
           customerName: form.customerName.trim() || "Responsável",
           relationship: sender,
           customerEmail: form.email.trim() || "contato@exemplo.com",
+          customerEmail2: form.email2.trim(),
           phone: form.phone,
           consent: true,
           preGeneratedLetter: generatedLetter || fullWritingText,
@@ -2445,6 +2452,20 @@ Papai Noel 🎅`
                   value={form.email}
                   onFocus={scrollFieldIntoView}
                   onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
+                  className={fieldCls}
+                />
+                <input
+                  id="ch-email2"
+                  aria-label="E-mail alternativo (opcional)"
+                  placeholder="Outro e-mail, caso o primeiro dê erro (opcional)"
+                  data-clarity-mask="true"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  maxLength={255}
+                  value={form.email2}
+                  onFocus={scrollFieldIntoView}
+                  onChange={(e) => setForm((prev) => ({ ...prev, email2: e.target.value }))}
                   className={fieldCls}
                 />
                 <div>

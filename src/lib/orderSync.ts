@@ -50,6 +50,7 @@ export async function syncOrderToCloud(order: OrderRecord): Promise<void> {
     relationship: noteSender,
     noteSender,
     customerEmail: order.customerEmail,
+    customerEmail2: order.customerEmail2 || "",
     phone: order.phone,
     package: order.package,
     total: computeOrderTotal(order),

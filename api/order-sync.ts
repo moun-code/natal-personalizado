@@ -75,6 +75,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       relationship: noteSenderVal,
       noteSender: noteSenderVal,
       customerEmail: capStr(b.customerEmail, 255),
+      customerEmail2: capStr(b.customerEmail2, 255),
       phone: capStr(b.phone, 40),
       package: capStr(b.package, 30),
       total: typeof b.total === "number" && Number.isFinite(b.total) ? b.total : 24.9,

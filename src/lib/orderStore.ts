@@ -38,6 +38,8 @@ export interface OrderRecord {
   customerName: string;
   relationship?: string;
   customerEmail: string;
+  /** E-mail alternativo (opcional): o painel tenta nele se o principal falhar. */
+  customerEmail2?: string;
   phone: string;
   whatsappOptIn: boolean;
   consent: boolean;
@@ -227,6 +229,7 @@ export async function createOrder(input: {
   customerName: string;
   relationship?: string;
   customerEmail: string;
+  customerEmail2?: string;
   phone: string;
   consent: boolean;
   preGeneratedLetter?: string;
@@ -309,6 +312,7 @@ export async function createOrder(input: {
     customerName: input.customerName.trim(),
     relationship: input.relationship?.trim() || "",
     customerEmail: input.customerEmail.trim(),
+    customerEmail2: input.customerEmail2?.trim() || "",
     phone: input.phone.trim(),
     whatsappOptIn: !!input.phone.replace(/\D/g, ""),
     consent: input.consent,

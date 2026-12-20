@@ -283,6 +283,21 @@ function doPost(e) {
   }
 }
 
+/** E-mail alternativo do cliente: grava na coluna "E-mail 2" (cria o cabeçalho no fim da aba se ainda não existir).
+ *  Só escreve quando veio um valor, então atualizar o pedido depois (pagamento etc.) nunca apaga o que já estava. */
+function gravarEmail2(sheet, linha, email2) {
+  const valor = sanitizeCell(String(email2 || "").trim().toLowerCase());
+  if (!valor) return;
+  const ultima = Math.max(sheet.getLastColumn(), 1);
+  const cab = sheet.getRange(1, 1, 1, ultima).getValues()[0].map((h) => String(h).trim().toLowerCase());
+  let col = cab.indexOf("e-mail 2") + 1;
+  if (!col) {
+    col = ultima + 1;
+    sheet.getRange(1, col).setValue("E-mail 2").setFontWeight("bold");
+  }
+  sheet.getRange(linha, col).setValue(valor);
+}
+
 function salvarOuAtualizarPedido(p) {
   const sheet = getOrCreateSheet();
   const values = sheet.getDataRange().getValues();
@@ -345,11 +360,13 @@ function salvarOuAtualizarPedido(p) {
       rowData[27] = sanitizeCell(p.utm_term) || existing[27] || "";
       rowData[28] = sanitizeCell(p.utm_content) || existing[28] || "";
       sheet.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);
+      gravarEmail2(sheet, i + 1, p.customerEmail2);
       return;
     }
   }
 
   sheet.appendRow(rowData);
+  gravarEmail2(sheet, sheet.getLastRow(), p.customerEmail2);
 }
 
 function registrarEventoVisitante(ev) {
