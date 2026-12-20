@@ -2471,9 +2471,6 @@ Papai Noel 🎅`
                   onChange={(e) => setForm((prev) => ({ ...prev, email2: e.target.value }))}
                   className={fieldCls}
                 />
-                <p className="-mt-1 text-xs leading-relaxed text-snow/85">
-                  Se os dois e-mails derem erro, não conseguiremos enviar o seu pedido.
-                </p>
                 <div>
                   <input
                     id="ch-phone"
