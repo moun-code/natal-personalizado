@@ -2455,7 +2455,7 @@ Papai Noel 🎅`
                   className={fieldCls}
                 />
                 <p className="-my-1 text-xs font-semibold leading-snug text-gold">
-                  ⚠️ Preencha um segundo e-mail e confira os dois: é comum errar a digitação ou o envio ser recusado (caixa cheia, por exemplo). Se os dois derem erro, não conseguiremos enviar.
+                  ⚠️ Preencha um segundo e-mail: é comum errar a digitação ou o envio ser recusado (caixa cheia, por exemplo).
                 </p>
                 <input
                   id="ch-email2"
@@ -2471,6 +2471,9 @@ Papai Noel 🎅`
                   onChange={(e) => setForm((prev) => ({ ...prev, email2: e.target.value }))}
                   className={fieldCls}
                 />
+                <p className="-mt-1 text-xs leading-relaxed text-snow/85">
+                  Se os dois e-mails derem erro, não conseguiremos enviar o seu pedido.
+                </p>
                 <div>
                   <input
                     id="ch-phone"
