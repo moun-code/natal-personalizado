@@ -68,7 +68,7 @@ export interface SiteConfig {
 export const DEFAULT_SITE_CONFIG: SiteConfig = {
   brandName: "Mensagem do Papai Noel",
   prices: {
-    video: 27.9,
+    video: 24.9,
     magico: 39.9,
     completo: 59.9,
     separateMagico: 47.7,

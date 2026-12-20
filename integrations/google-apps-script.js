@@ -304,7 +304,7 @@ function salvarOuAtualizarPedido(p) {
     sanitizeCell(p.behaviorNote),                               // 10 Conquista
     sanitizeCell(p.note),                                       // 11 Recado (apenas a mensagem)
     sanitizeCell(p.letterText),                                 // 12 Carta Completa
-    Number(p.total) || 27.9,                                    // 13 Valor (R$)
+    Number(p.total) || 24.9,                                    // 13 Valor (R$)
     "",                                                         // 14 Pago Em
     "NÃO",                                                      // 15 E-mail Enviado
     sanitizeCell(p.childGender),                                // 16 Gênero da Criança
@@ -855,7 +855,7 @@ function processarWebhookCakto(body) {
       "",
       "",
       "",
-      info.amount || 27.9,
+      info.amount || 24.9,
       info.isApproved ? nowStr : "",
       "NÃO",
       "",
