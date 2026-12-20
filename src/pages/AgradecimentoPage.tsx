@@ -11,9 +11,11 @@ const PAINEL_URL =
   "https://operacao.crazymanpromos.tech";
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-/** Pergunta ao painel a cada 10 s se o vídeo já pode ser visto. Depois de 3 min avisa que vai demorar. */
+/** Pergunta ao painel a cada 10 s se o vídeo já pode ser visto. Depois de 3 min avisa que vai demorar.
+ *  O painel também diz se o pedido tem o order bump do WhatsApp: aí vem o link do botão "Receber no WhatsApp". */
 function useVideo(orderId: string) {
   const [link, setLink] = useState("");
+  const [zap, setZap] = useState("");
   const [demorou, setDemorou] = useState(false);
 
   useEffect(() => {
@@ -27,7 +29,8 @@ function useVideo(orderId: string) {
     const consultar = async () => {
       try {
         const res = await fetch(`${PAINEL_URL}/api/video?pedido=${orderId}`, { cache: "no-store" });
-        const data = (await res.json()) as { pronto?: boolean; link?: string };
+        const data = (await res.json()) as { pronto?: boolean; link?: string; whatsapp?: boolean; zap?: string };
+        if (ativo && data.whatsapp && data.zap) setZap(data.zap);
         if (ativo && data.pronto && data.link) {
           setLink(data.link);
           playQuizSound("festa");
@@ -48,7 +51,28 @@ function useVideo(orderId: string) {
     };
   }, [orderId]);
 
-  return { link, demorou };
+  return { link, zap, demorou };
+}
+
+/** Botão grande e verde do order bump: a cliente chama primeiro, e o vídeo chega direto no WhatsApp dela. */
+function BotaoWhatsapp({ href }: { href: string }) {
+  return (
+    <div className="mt-5 w-full">
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="ty-zap relative inline-flex w-full items-center justify-center gap-3 rounded-2xl border-2 border-white/70 bg-[#25D366] px-5 py-4 text-lg font-extrabold text-white shadow-[0_10px_28px_rgba(37,211,102,0.45)] transition-transform active:scale-[0.98] sm:text-xl"
+      >
+        <MessageCircle className="size-7 shrink-0 fill-white/20" aria-hidden="true" />
+        <span>Receber meu vídeo no WhatsApp</span>
+      </a>
+      <p className="mt-2 text-[13px] leading-snug text-balance text-snow/90 sm:text-sm">
+        Você contratou a entrega direto no WhatsApp. <b className="text-gold">Toque no botão e aperte enviar</b> na
+        mensagem que já vem pronta: assim que o vídeo e a carta ficarem prontos, chegam na mesma conversa.
+      </p>
+    </div>
+  );
 }
 
 /** Espera: imagem borrada e escura para ninguém achar que já é o vídeo. */
@@ -81,7 +105,7 @@ export function AgradecimentoPage() {
   const effectiveOrderId = queryOrderId || lastOrder?.orderId || "";
   const childFirstName = lastOrder?.children?.[0]?.childName?.trim().split(/\s+/)[0] || "";
 
-  const { link: videoLink, demorou } = useVideo(effectiveOrderId);
+  const { link: videoLink, zap: zapLink, demorou } = useVideo(effectiveOrderId);
 
   // Animação dinâmica de progresso da oficina (1 -> 2 -> 3)
   const [stage, setStage] = useState(1);
@@ -112,8 +136,10 @@ export function AgradecimentoPage() {
         }
         .ty-pop { animation: ty-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes ty-barra { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+        @keyframes ty-zap { 0%, 100% { box-shadow: 0 10px 28px rgba(37,211,102,0.45), 0 0 0 0 rgba(37,211,102,0.55); } 60% { box-shadow: 0 10px 28px rgba(37,211,102,0.45), 0 0 0 14px rgba(37,211,102,0); } }
         @media (prefers-reduced-motion: no-preference) {
           .ty-barra { animation: ty-barra 1.8s ease-in-out infinite; }
+          .ty-zap { animation: ty-zap 2s ease-out infinite; }
         }
       `}</style>
 
@@ -222,6 +248,8 @@ export function AgradecimentoPage() {
             {!videoLink && !demorou && <p className="mt-1.5 text-sm text-balance text-snow/80">Leva poucos minutos. Pode esperar nesta tela.</p>}
           </div>
 
+          {zapLink && <BotaoWhatsapp href={zapLink} />}
+
           {!videoLink && <Preparando />}
 
           {videoLink && (
@@ -236,7 +264,7 @@ export function AgradecimentoPage() {
 
           <p className="mt-3 text-[13px] text-balance text-snow/80 sm:text-sm">
             <MessageCircle className="mr-1.5 inline size-4 align-[-3px] text-emerald-400" aria-hidden="true" />
-            Também enviamos pelo WhatsApp ou e-mail.
+            {zapLink ? "Também enviamos o link por e-mail." : "Também enviamos por e-mail."}
           </p>
         </div>
 
