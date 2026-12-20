@@ -1,5 +1,6 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
+  Check,
   ChevronDown,
   Footprints,
   Gift,
@@ -34,27 +35,77 @@ const PAGINAS_DEMO: [number, string][] = [
 ];
 export const KIT_DEMO: Kit = {
   capa: "/kit-demo/0.jpg",
-  preco: "20",
+  preco: "19,90",
+  precoCheio: "39,80",
   crianca: "Sofia",
   paginas: PAGINAS_DEMO.map(([n, nome]) => ({ img: `/kit-demo/${n}.jpg`, nome })),
 };
 
-function linkCheckout(checkout: string, pedido: string) {
-  if (!checkout || !pedido) return checkout;
-  return `${checkout}${checkout.includes("?") ? "&" : "?"}utm_content=${encodeURIComponent(pedido)}`;
+/** Oferta do kit na Cakto (upsell). O script da Cakto transforma <cakto-upsell-accept> no botão que cobra a oferta. */
+const OFERTA_UPSELL_ID = "3bbmhrp";
+const SCRIPT_UPSELL = "https://caktoscripts.nyc3.cdn.digitaloceanspaces.com/upsell.js";
+
+function useScriptUpsell() {
+  useEffect(() => {
+    if (document.querySelector(`script[src="${SCRIPT_UPSELL}"]`)) return;
+    const el = document.createElement("script");
+    el.src = SCRIPT_UPSELL;
+    el.async = true;
+    document.body.appendChild(el);
+  }, []);
 }
 
-function Preco({ kit, grande = false }: { kit: Kit; grande?: boolean }) {
+function BotaoComprar({ branco = false, children }: { branco?: boolean; children: React.ReactNode }) {
   return (
-    <p className={`text-center ${grande ? "mt-4" : "mt-3"}`}>
-      {kit.precoCheio && (
-        <span className="mr-2 text-sm text-snow/60 line-through decoration-brand/80">De R$ {kit.precoCheio}</span>
-      )}
-      <span className={`font-extrabold text-emerald-300 ${grande ? "text-3xl" : "text-2xl"}`}>
-        {kit.precoCheio ? "por " : ""}R$ {kit.preco}
+    <cakto-upsell-buttons>
+      <cakto-upsell-accept
+        class={branco ? "upsell-branco" : "upsell-pulsa"}
+        bg-color={branco ? "#ffffff" : "#dc2100"}
+        text-color={branco ? "#c8102e" : "#ffffff"}
+        upsell-accept-url="members_area"
+        upsell-reject-url="members_area"
+        offer-id={OFERTA_UPSELL_ID}
+        offer-type="upsell"
+      >
+        {children}
+      </cakto-upsell-accept>
+    </cakto-upsell-buttons>
+  );
+}
+
+/** Preço da oferta (mesmo estilo da oferta principal do funil). Fixo: não depende do que o painel manda. */
+const PRECO_CHEIO = "39,80";
+const PRECO_OFERTA = "19,90";
+const DESCONTO = 50;
+const VANTAGENS = [
+  "Pagamento único e imediato",
+  "Você recebe junto com o seu pedido atual",
+  "Garantia de 7 dias",
+];
+
+function Preco({ grande = false }: { grande?: boolean }) {
+  return (
+    <div className={`flex flex-col items-center text-center ${grande ? "mt-4" : "mt-5"}`}>
+      <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-night/90 px-3.5 py-1 text-[11px] font-extrabold tracking-wide text-snow uppercase shadow-xs">
+        <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
+        Desconto exclusivo de {DESCONTO}%
       </span>
-      <span className="block text-xs text-snow/70">pagamento único</span>
-    </p>
+      <p className="mt-2.5 text-sm text-snow/80">
+        De <span className="line-through">R$ {PRECO_CHEIO}</span> por:
+      </p>
+      <p className={`mt-0.5 font-display font-extrabold tracking-tight text-gold ${grande ? "text-5xl" : "text-4xl"}`}>R$ {PRECO_OFERTA}</p>
+      <p className="mt-1 text-sm font-bold text-emerald-300">Até 4x no cartão</p>
+      <ul className="mt-4 w-full max-w-xs space-y-2 text-left text-sm font-semibold text-snow">
+        {VANTAGENS.map((v) => (
+          <li key={v} className="flex items-start gap-2.5">
+            <span aria-hidden="true" className="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white shadow-xs">
+              <Check className="size-3.5 stroke-[3]" />
+            </span>
+            {v}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -157,8 +208,7 @@ export function OfertaKit({ kit, nome, pedido, children }: { kit: Kit; nome: str
   const [aberta, setAberta] = useState(false);
   const detalhes = useRef<HTMLDivElement>(null);
   const titulo = nome ? `Kit Noite Mágica de ${nome}` : "Kit Noite Mágica de Natal";
-  const checkout = linkCheckout(kit.checkout || "", pedido);
-  const [aviso, setAviso] = useState(false);
+  useScriptUpsell();
 
   const [desfazendo, setDesfazendo] = useState(false);
 
@@ -201,7 +251,7 @@ export function OfertaKit({ kit, nome, pedido, children }: { kit: Kit; nome: str
       <div className={`relative overflow-hidden rounded-3xl border border-gold/50 bg-gradient-to-b from-[#123d2c] to-night-deep/95 px-4 pt-5 pb-5 shadow-frame sm:px-6 ${desfazendo ? "ok-solto" : ""}`}>
         {/* Fita de presente: duas metades que saem para os lados quando a oferta abre */}
         {!aberta && (
-          <div aria-hidden="true" className="pointer-events-none relative -mx-4 -mt-5 mb-2 h-32 sm:-mx-6">
+          <div aria-hidden="true" className="pointer-events-none relative -mx-4 -mt-5 mb-3 h-36 sm:-mx-6">
             <div className="absolute inset-x-0 top-7 flex h-11 overflow-hidden">
               <div className="ok-fita-e ok-cetim flex w-1/2 border-y-2 border-gold/80 items-center justify-start pl-5 text-sm font-extrabold tracking-[0.2em] text-white uppercase shadow-[0_4px_10px_rgba(0,0,0,0.35)]">
                 Oferta
@@ -217,29 +267,29 @@ export function OfertaKit({ kit, nome, pedido, children }: { kit: Kit; nome: str
             </div>
           </div>
         )}
-        <p className="text-center text-xs font-bold text-gold">Oferta especial para quem acabou de comprar</p>
-        <h2 id="oferta-titulo" className="mt-1 text-center font-display text-2xl leading-tight font-extrabold text-snow sm:text-3xl">
+        <h2 id="oferta-titulo" className="text-center font-display text-2xl leading-tight font-extrabold text-snow sm:text-3xl">
           {titulo}
         </h2>
         <p className="mx-auto mt-1.5 max-w-sm text-center text-sm text-balance text-snow/80">
-          15 páginas para imprimir com o nome, com brincadeiras e as provas de que o Papai Noel passou pela sua casa.
+          Bilhete do Papai Noel, caça ao tesouro, bingo, pegadas e vales-presente: tudo com o nome da criança, pronto para imprimir.
         </p>
 
         <Mockup />
-        <Preco kit={kit} />
+        <Preco />
 
+        <div className="mt-9">
+          <BotaoComprar branco>Garantir meu kit com desconto agora</BotaoComprar>
+        </div>
         <button
           type="button"
           onClick={abrir}
           aria-expanded={aberta}
           aria-controls="oferta-detalhes"
-          className="chamada-response chamada-primary relative mt-4 inline-flex w-full items-center justify-center gap-2 overflow-hidden text-lg"
+          className="chamada-response chamada-primary relative !mt-3 inline-flex w-full items-center justify-center gap-2 overflow-hidden !text-base"
         >
-          <Gift className="size-5" aria-hidden="true" />
-          <span>Ver oferta bônus</span>
+          <span>Ver mais detalhes do kit</span>
           <ChevronDown className={`size-5 transition-transform ${aberta ? "rotate-180" : ""}`} aria-hidden="true" />
         </button>
-        {children}
       </div>
 
       {aberta && (
@@ -282,35 +332,16 @@ export function OfertaKit({ kit, nome, pedido, children }: { kit: Kit; nome: str
 
           <div className="rounded-3xl border-2 border-gold/70 bg-gradient-to-b from-[#123d2c] to-night-deep p-4 sm:p-6">
             <h3 className="text-center font-display text-xl font-extrabold text-snow">{titulo}</h3>
-            <Preco kit={kit} grande />
-            {checkout ? (
-              <a href={checkout} className="chamada-response chamada-primary relative mt-4 inline-flex w-full items-center justify-center gap-2 overflow-hidden text-lg">
-                <Gift className="size-5" aria-hidden="true" />
-                <span>Quero o kit{nome ? ` de ${nome}` : ""}</span>
-              </a>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setAviso(true)}
-                  className="chamada-response chamada-primary relative mt-4 inline-flex w-full items-center justify-center gap-2 overflow-hidden text-lg"
-                >
-                  <Gift className="size-5" aria-hidden="true" />
-                  <span>Quero o kit{nome ? ` de ${nome}` : ""}</span>
-                </button>
-                {aviso && (
-                  <p className="mt-3 rounded-xl border-2 border-dashed border-gold/70 bg-gold/10 p-3 text-sm text-snow">
-                    <b>Versão de teste.</b> Aqui o botão vai abrir o checkout do kit na Cakto, com utm_content={pedido || "(sem pedido)"}.
-                  </p>
-                )}
-              </>
-            )}
+            <Preco grande />
+            <div className="mt-7">
+              <BotaoComprar>Quero o kit{nome ? ` de ${nome}` : ""}</BotaoComprar>
+            </div>
           </div>
 
           <div className="rounded-3xl border border-gold/30 bg-night-deep/90 p-4 sm:p-6">
             <h3 className="font-display text-xl font-extrabold text-snow">Perguntas</h3>
             {[
-              ["Recebo como?", "Em PDF, no WhatsApp e no e-mail, logo depois que o pagamento é aprovado."],
+              ["Recebo como?", "Em PDF, no WhatsApp e no e-mail, logo depois que o pagamento é aprovado. Ele chega junto com o seu pedido já feito."],
               ["Precisa imprimir tudo?", "Não. Uma das páginas traz brincadeiras para fazer sem imprimir nada."],
               ["Serve para mais de uma criança?", "Cada kit vem com o nome de uma criança. Para irmãos, cada um ganha o próprio kit, com o nome dele."],
             ].map(([p, r]) => (
@@ -353,28 +384,46 @@ export function BotoesSecundarios({ zap, pedidoUrl }: { zap: string | null; pedi
   );
 }
 
-/** Barra fixa no rodapé: o WhatsApp continua a um toque, com ou sem a oferta aberta. */
-export function BarraWhatsapp({ zap, pedidoUrl }: { zap: string | null; pedidoUrl: string }) {
-  if (!zap) return null;
+/** Barra fixa no rodapé. O botão verde de WhatsApp só existe para quem comprou a entrega no WhatsApp (zap).
+ *  `mostrar` controla se a barra está na tela (some deslizando para baixo). */
+export function BarraWhatsapp({ zap, pedidoUrl, mostrar = true }: { zap: string | null; pedidoUrl: string; mostrar?: boolean }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-snow/10 bg-night-deep/95 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur">
+    <div
+      aria-hidden={!mostrar}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-snow/10 bg-night-deep/95 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur transition-transform duration-300 ${mostrar ? "translate-y-0" : "pointer-events-none translate-y-full"}`}
+    >
       <div className="mx-auto flex max-w-lg items-center gap-2">
-        <a
-          href={zap}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="chamada-response chamada-primary chamada-verde relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden !min-h-12 !px-3 !py-2 !text-[15px] leading-tight"
-        >
-          <MessageCircle className="size-5 shrink-0" aria-hidden="true" />
-          <span>Receber o meu pedido no Whatsapp</span>
-        </a>
-        <a
-          href={pedidoUrl}
-          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-snow/30 px-3 text-sm font-bold text-snow"
-        >
-          <PackageSearch className="size-4" aria-hidden="true" />
-          Meu pedido
-        </a>
+        {zap && (
+          <a
+            href={zap}
+            target="_blank"
+            rel="noopener noreferrer"
+            tabIndex={mostrar ? 0 : -1}
+            className="chamada-response chamada-primary chamada-verde relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden !min-h-12 !px-3 !py-2 !text-[15px] leading-tight"
+          >
+            <MessageCircle className="size-5 shrink-0" aria-hidden="true" />
+            <span>Receber o meu pedido no Whatsapp</span>
+          </a>
+        )}
+        {zap ? (
+          <a
+            href={pedidoUrl}
+            tabIndex={mostrar ? 0 : -1}
+            className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-snow/30 px-3 text-sm font-bold text-snow"
+          >
+            <PackageSearch className="size-4" aria-hidden="true" />
+            Meu pedido
+          </a>
+        ) : (
+          <a
+            href={pedidoUrl}
+            tabIndex={mostrar ? 0 : -1}
+            className="chamada-response !min-h-12 !py-2 !text-base"
+          >
+            <PackageSearch className="mr-2 size-5 shrink-0" aria-hidden="true" />
+            Acompanhar meu pedido
+          </a>
+        )}
       </div>
     </div>
   );

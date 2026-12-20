@@ -1546,3 +1546,42 @@
 .chamada-response.chamada-verde:active:not(:disabled) {
   box-shadow: 0 1px 0 #0f7a36, 0 4px 10px var(--call-shadow);
 }
+
+/* Botões de upsell da Cakto (web components): o visual vem daqui, via ::part(button) */
+cakto-upsell-accept,
+cakto-upsell-reject {
+  display: block;
+  width: 100%;
+}
+cakto-upsell-accept::part(button) {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: 999px;
+  padding: 14px 22px;
+  font-family: var(--font-family-display);
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #9d0e1f, 0 10px 22px rgba(0, 0, 0, 0.28);
+}
+cakto-upsell-accept.upsell-branco::part(button) {
+  border: 1.5px solid #e5dfd5;
+  box-shadow: 0 3.5px 0 #cfc7b8, 0 8px 18px rgba(0, 0, 0, 0.18);
+}
+cakto-upsell-accept.upsell-pulsa {
+  animation: 2.6s ease-in-out infinite pulse-cta;
+}
+cakto-upsell-reject::part(button) {
+  width: 100%;
+  background: none;
+  border: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  cakto-upsell-accept.upsell-pulsa { animation: none; }
+}
