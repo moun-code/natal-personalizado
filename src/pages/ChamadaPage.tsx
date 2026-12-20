@@ -2455,7 +2455,7 @@ Papai Noel 🎅`
                   className={fieldCls}
                 />
                 <p className="-my-1 text-xs font-semibold leading-snug text-gold">
-                  ⚠️ Preencha um segundo e-mail: é comum errar a digitação ou o envio ser recusado (caixa cheia, por exemplo).
+                  ⚠️ Preencha um segundo e-mail e confira os dois: é comum errar a digitação ou o envio ser recusado (caixa cheia, por exemplo). Se os dois derem erro, não conseguiremos enviar.
                 </p>
                 <input
                   id="ch-email2"
