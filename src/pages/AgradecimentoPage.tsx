@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Gift, MessageCircle, Play, Sparkles } from "lucide-react";
 import { Snowfall } from "@/components/Snowfall";
-import { SiteFooter } from "@/components/SiteHeader";
+import { SiteFooter, useSupportUrl } from "@/components/SiteHeader";
+import { BarraWhatsapp, BotoesSecundarios, KIT_DEMO, OfertaKit, type Kit } from "@/components/OfertaKit";
 import { getOrder } from "@/lib/orderStore";
 import { playQuizSound } from "@/lib/soundEffects";
 
@@ -16,6 +17,7 @@ const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 function useVideo(orderId: string) {
   const [link, setLink] = useState("");
   const [zap, setZap] = useState("");
+  const [kit, setKit] = useState<Kit | null>(null);
   const [demorou, setDemorou] = useState(false);
 
   useEffect(() => {
@@ -29,8 +31,9 @@ function useVideo(orderId: string) {
     const consultar = async () => {
       try {
         const res = await fetch(`${PAINEL_URL}/api/video?pedido=${orderId}`, { cache: "no-store" });
-        const data = (await res.json()) as { pronto?: boolean; link?: string; whatsapp?: boolean; zap?: string };
+        const data = (await res.json()) as { pronto?: boolean; link?: string; whatsapp?: boolean; zap?: string; kit?: Kit };
         if (ativo && data.whatsapp && data.zap) setZap(data.zap);
+        if (ativo && data.kit?.capa) setKit(data.kit);
         if (ativo && data.pronto && data.link) {
           setLink(data.link);
           playQuizSound("festa");
@@ -51,8 +54,9 @@ function useVideo(orderId: string) {
     };
   }, [orderId]);
 
-  return { link, zap, demorou };
+  return { link, zap, kit, demorou };
 }
+
 
 /** Botão grande e verde do order bump: a cliente chama primeiro, e o vídeo chega direto no WhatsApp dela. */
 function BotaoWhatsapp({ href }: { href: string }) {
@@ -105,7 +109,12 @@ export function AgradecimentoPage() {
   const effectiveOrderId = queryOrderId || lastOrder?.orderId || "";
   const childFirstName = lastOrder?.children?.[0]?.childName?.trim().split(/\s+/)[0] || "";
 
-  const { link: videoLink, zap: zapLink, demorou } = useVideo(effectiveOrderId);
+  const { link: videoLink, zap: zapLink, kit: kitDoPainel, demorou } = useVideo(effectiveOrderId);
+  const kit = kitDoPainel || (searchParams?.get("demo") === "kit" ? KIT_DEMO : null);
+  const suporte = useSupportUrl();
+  const whatsapp = zapLink || suporte;  // quem comprou o bump vai para a conversa da entrega; os outros, para o suporte
+  const pedidoUrl = videoLink || "#status";
+  const nomeOferta = (searchParams?.get("nome") || "").trim().split(/\s+/)[0] || childFirstName || kit?.crianca || "";
 
   // Animação dinâmica de progresso da oficina (1 -> 2 -> 3)
   const [stage, setStage] = useState(1);
@@ -152,15 +161,8 @@ export function AgradecimentoPage() {
       />
 
       <main className="relative z-10 mx-auto flex max-w-lg flex-col items-center px-4 pt-6 pb-12 text-center sm:px-6 sm:pt-16 sm:pb-16">
-        {/* Selo de confirmação */}
-        <div className="ty-pop relative flex items-center justify-center">
-          <div className="relative flex size-14 items-center justify-center rounded-full border-2 border-gold bg-gradient-to-br from-emerald-500 to-emerald-700 text-white shadow-[0_10px_28px_rgba(16,185,129,0.35)] sm:size-24">
-            <Check className="size-7 stroke-[3] sm:size-12" />
-          </div>
-        </div>
-
         {/* Pill de status */}
-        <div className="mt-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 sm:mt-5 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold tracking-wide text-emerald-300 uppercase">
+        <div className="ty-pop inline-flex items-center gap-2 rounded-full border border-emerald-400/40 sm:mt-5 bg-emerald-500/15 px-4 py-1.5 text-xs font-bold tracking-wide text-emerald-300 uppercase">
           <span className="size-2 rounded-full bg-emerald-400" aria-hidden="true" />
           <span>Pedido Confirmado</span>
         </div>
@@ -221,7 +223,7 @@ export function AgradecimentoPage() {
         </div>
 
         {/* Card principal: o vídeo, e o WhatsApp como cópia */}
-        <div className="mt-4 w-full rounded-3xl border-2 border-dashed border-gold/80 bg-night-deep/90 p-4 shadow-frame sm:mt-6 sm:p-6">
+        <div id="status" className="mt-4 w-full scroll-mt-4 rounded-3xl border-2 border-dashed border-gold/80 bg-night-deep/90 p-4 shadow-frame sm:mt-6 sm:p-6">
           <div aria-live="polite">
             <p className="inline-flex items-center gap-1.5 text-xs font-extrabold tracking-[0.2em] text-gold uppercase">
               <Sparkles className="size-3.5" aria-hidden="true" />
@@ -268,6 +270,12 @@ export function AgradecimentoPage() {
           </p>
         </div>
 
+        {kit && (
+          <OfertaKit kit={kit} nome={nomeOferta} pedido={effectiveOrderId}>
+            <BotoesSecundarios zap={whatsapp} pedidoUrl={pedidoUrl} />
+          </OfertaKit>
+        )}
+
         {/* Botão secundário tátil no estilo das opções de referência */}
         <div className="mt-5 flex w-full justify-center">
           <Link
@@ -282,9 +290,10 @@ export function AgradecimentoPage() {
         <p className="mt-7 font-script text-3xl text-gold/90">Feliz Natal!</p>
       </main>
 
-      <div className="relative z-10 border-t border-snow/10 bg-night-deep/85">
+      <div className={`relative z-10 border-t border-snow/10 bg-night-deep/85 ${whatsapp ? "pb-20" : ""}`}>
         <SiteFooter tone="night" />
       </div>
+      <BarraWhatsapp zap={whatsapp} pedidoUrl={pedidoUrl} />
     </div>
   );
 }
