@@ -1783,7 +1783,7 @@ Papai Noel 🎅`
               </p>
 
               <p className="mt-1 text-base font-bold text-emerald-300">
-                à vista ou em até 6x no cartão
+                à vista ou em até 5x no cartão
               </p>
 
               <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
