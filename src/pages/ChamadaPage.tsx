@@ -2456,8 +2456,8 @@ Papai Noel 🎅`
                 />
                 <input
                   id="ch-email2"
-                  aria-label="E-mail alternativo (opcional)"
-                  placeholder="Outro e-mail, caso o primeiro dê erro (opcional)"
+                  aria-label="E-mail alternativo"
+                  placeholder="Outro e-mail, caso o primeiro dê erro"
                   data-clarity-mask="true"
                   type="email"
                   inputMode="email"
