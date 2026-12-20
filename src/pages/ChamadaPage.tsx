@@ -2454,6 +2454,9 @@ Papai Noel 🎅`
                   onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))}
                   className={fieldCls}
                 />
+                <p className="-my-1 text-xs font-semibold leading-snug text-gold">
+                  ⚠️ Preencha um segundo e-mail: é comum errar a digitação ou o envio ser recusado (caixa cheia, por exemplo).
+                </p>
                 <input
                   id="ch-email2"
                   aria-label="E-mail alternativo"
