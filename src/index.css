@@ -1536,3 +1536,13 @@
 .escolha-pular:hover {
   color: #132235;
 }
+
+/* Variante verde do botão chamativo (mesma animação do .chamada-primary): usada no WhatsApp da página de agradecimento */
+.chamada-response.chamada-verde,
+.chamada-response.chamada-verde:hover:not(:disabled) {
+  background: linear-gradient(180deg, #4ade80 0%, #22c55e 55%, #16a34a 100%);
+  box-shadow: 0 4px 0 #0f7a36, 0 10px 22px rgba(0, 0, 0, 0.28), inset 0 1.5px 0 rgba(255, 255, 255, 0.35);
+}
+.chamada-response.chamada-verde:active:not(:disabled) {
+  box-shadow: 0 1px 0 #0f7a36, 0 4px 10px var(--call-shadow);
+}

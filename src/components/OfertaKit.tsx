@@ -58,20 +58,21 @@ function Preco({ kit, grande = false }: { kit: Kit; grande?: boolean }) {
   );
 }
 
-/** Capa inclinada com duas páginas atrás, estrelinhas e um brilho dourado. */
-function Mockup({ kit }: { kit: Kit }) {
-  const [a, b] = kit.paginas.filter((p) => p.img !== kit.capa);
+/** Mockup do kit (imagem pronta) com brilho dourado e estrelinhas. */
+function Mockup() {
   return (
-    <div className="relative mx-auto mt-4 aspect-[1654/2339] w-[58%] max-w-56">
-      <div aria-hidden="true" className="ok-brilho absolute -inset-6 rounded-full bg-gold/25 blur-2xl" />
-      {b && <img src={b.img} alt="" className="absolute inset-0 size-full translate-x-[16%] rotate-[9deg] rounded-md shadow-xl brightness-90" />}
-      {a && <img src={a.img} alt="" className="absolute inset-0 size-full -translate-x-[14%] -rotate-[8deg] rounded-md shadow-xl brightness-95" />}
-      <img src={kit.capa} alt="Capa do kit" className="relative size-full -rotate-2 rounded-md shadow-[0_18px_36px_rgba(0,0,0,0.55)]" />
+    <div className="relative mx-auto mt-4 aspect-square w-[88%] max-w-sm">
+      <div aria-hidden="true" className="ok-brilho absolute inset-4 rounded-full bg-gold/25 blur-2xl" />
+      <img
+        src="/images/kit-noite-magica-upsell.webp"
+        alt="Kit Noite Mágica de Natal: páginas para imprimir"
+        className="relative size-full object-contain drop-shadow-[0_18px_30px_rgba(0,0,0,0.5)]"
+      />
       {[
-        "-top-3 -left-4 size-5",
-        "top-1/3 -right-6 size-4",
-        "-bottom-2 left-2 size-3",
-        "-top-5 right-4 size-3",
+        "top-2 left-1 size-5",
+        "top-1/3 right-0 size-4",
+        "bottom-4 left-4 size-3",
+        "top-0 right-8 size-3",
       ].map((pos, i) => (
         <Star key={i} aria-hidden="true" className={`ok-estrela absolute fill-gold text-gold ${pos}`} style={{ animationDelay: `${i * 0.6}s` }} />
       ))}
@@ -224,7 +225,7 @@ export function OfertaKit({ kit, nome, pedido, children }: { kit: Kit; nome: str
           15 páginas para imprimir com o nome, com brincadeiras e as provas de que o Papai Noel passou pela sua casa.
         </p>
 
-        <Mockup kit={kit} />
+        <Mockup />
         <Preco kit={kit} />
 
         <button
@@ -357,19 +358,19 @@ export function BarraWhatsapp({ zap, pedidoUrl }: { zap: string | null; pedidoUr
   if (!zap) return null;
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t border-snow/10 bg-night-deep/95 px-3 pt-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] backdrop-blur">
-      <div className="mx-auto flex max-w-lg gap-2">
+      <div className="mx-auto flex max-w-lg items-center gap-2">
         <a
           href={zap}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-4 text-base font-extrabold text-white"
+          className="chamada-response chamada-primary chamada-verde relative inline-flex flex-1 items-center justify-center gap-2 overflow-hidden !min-h-12 !px-3 !py-2 !text-[15px] leading-tight"
         >
-          <MessageCircle className="size-5" aria-hidden="true" />
-          WhatsApp
+          <MessageCircle className="size-5 shrink-0" aria-hidden="true" />
+          <span>Receber o meu pedido no Whatsapp</span>
         </a>
         <a
           href={pedidoUrl}
-          className="inline-flex min-h-12 items-center justify-center gap-1.5 rounded-2xl border border-snow/30 px-3 text-sm font-bold text-snow"
+          className="inline-flex min-h-12 shrink-0 items-center justify-center gap-1.5 rounded-2xl border border-snow/30 px-3 text-sm font-bold text-snow"
         >
           <PackageSearch className="size-4" aria-hidden="true" />
           Meu pedido

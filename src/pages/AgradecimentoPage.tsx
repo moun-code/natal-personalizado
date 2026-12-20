@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Gift, MessageCircle, Play, Sparkles } from "lucide-react";
+import { Check, Clapperboard, Gift, MessageCircle, Mic, PenLine, Play, Sparkles, Wand2 } from "lucide-react";
 import { Snowfall } from "@/components/Snowfall";
 import { SiteFooter, useSupportUrl } from "@/components/SiteHeader";
 import { BarraWhatsapp, BotoesSecundarios, KIT_DEMO, OfertaKit, type Kit } from "@/components/OfertaKit";
@@ -10,6 +10,8 @@ import { playQuizSound } from "@/lib/soundEffects";
 const PAINEL_URL =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_PAINEL_URL ||
   "https://operacao.crazymanpromos.tech";
+/** Vagas que aparecem na oferta. Fixo por enquanto: ainda não vem do painel. */
+const VAGAS_RESTANTES = 36;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** Pergunta ao painel a cada 10 s se o vídeo já pode ser visto. Depois de 3 min avisa que vai demorar.
@@ -79,19 +81,64 @@ function BotaoWhatsapp({ href }: { href: string }) {
   );
 }
 
-/** Espera: imagem borrada e escura para ninguém achar que já é o vídeo. */
-function Preparando() {
+/** Etapas da produção: andam sozinhas e a última fica pulsando até o vídeo ficar pronto. */
+const ETAPAS_VIDEO = [
+  { icone: PenLine, texto: "Escrevendo a carta do Papai Noel" },
+  { icone: Mic, texto: "Gravando a voz com o nome da criança" },
+  { icone: Wand2, texto: "Montando o vídeo com a magia do Natal" },
+  { icone: Clapperboard, texto: "Revisando tudo antes de enviar" },
+];
+
+/** Espera: parece uma ilha de edição, com etapas que avançam, para ninguém achar que o vídeo só está "carregando". */
+function Preparando({ nome }: { nome: string }) {
+  const [atual, setAtual] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setAtual((n) => Math.min(n + 1, ETAPAS_VIDEO.length - 1)), 9000);
+    return () => window.clearInterval(t);
+  }, []);
+  const Icone = ETAPAS_VIDEO[atual].icone;
+
   return (
-    <div className="relative mt-4 aspect-video w-full overflow-hidden rounded-2xl border border-gold/40">
-      <img src="/images/santa-example-br.webp" alt="" className="size-full scale-110 object-cover blur-md brightness-[0.3]" />
-      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-3">
-        <span aria-hidden="true" className="size-10 rounded-full border-4 border-white/20 sm:size-14 border-t-gold motion-safe:animate-spin" />
-        <p className="mt-1 text-base font-extrabold text-white sm:text-lg">Preparando o vídeo...</p>
-        <p className="rounded-full bg-gold px-3 py-1 text-xs font-extrabold text-night-deep">Ainda não está pronto</p>
+    <div className="relative mt-4 w-full overflow-hidden rounded-2xl border border-gold/40 bg-night">
+      <div className="relative aspect-video w-full">
+        <img src="/images/santa-example-br.webp" alt="" className="size-full scale-110 object-cover blur-sm brightness-[0.35]" />
+        <div aria-hidden="true" className="ty-rec absolute top-2.5 left-3 flex items-center gap-1.5 rounded-full bg-black/55 px-2.5 py-1 text-[10px] font-extrabold tracking-wider text-white uppercase">
+          <span className="size-2 rounded-full bg-red-500" />
+          Em produção
+        </div>
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-4">
+          <span className="ty-ico flex size-12 items-center justify-center rounded-full bg-gold text-night-deep shadow-[0_0_24px_rgba(242,193,78,0.55)] sm:size-14">
+            <Icone key={atual} className="ty-troca size-6 sm:size-7" aria-hidden="true" />
+          </span>
+          <p key={`t${atual}`} className="ty-troca text-center text-sm leading-snug font-extrabold text-white sm:text-base">
+            {ETAPAS_VIDEO[atual].texto}
+            {nome ? <> de <span className="text-gold">{nome}</span></> : null}
+            <span className="ty-pontos" aria-hidden="true" />
+          </p>
+        </div>
+        {/* Linha do tempo de edição: pedaços de vídeo passando */}
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-3 overflow-hidden bg-black/60">
+          <div className="ty-filme flex h-full w-max gap-1">
+            {Array.from({ length: 40 }).map((_, i) => (
+              <span key={i} className="h-full w-5 rounded-[2px] bg-gold/55" style={{ opacity: 0.35 + (((i % 20) * 37) % 60) / 100 }} />
+            ))}
+          </div>
+        </div>
       </div>
-      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-1.5 bg-white/20">
-        <div className="ty-barra h-full w-1/3 bg-gold" />
-      </div>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-1.5 px-3 py-3 text-left">
+        {ETAPAS_VIDEO.map((e, i) => {
+          const feito = i < atual;
+          const emCurso = i === atual;
+          return (
+            <li key={e.texto} className={`flex items-center gap-1.5 text-[11px] leading-tight font-semibold transition-colors duration-500 ${feito ? "text-emerald-300" : emCurso ? "text-gold" : "text-snow/45"}`}>
+              <span className={`flex size-4 shrink-0 items-center justify-center rounded-full ${feito ? "bg-emerald-500 text-white" : emCurso ? "ty-ping bg-gold text-night-deep" : "border border-snow/30"}`}>
+                {feito ? <Check className="size-2.5 stroke-[3.5]" /> : null}
+              </span>
+              {e.texto}
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -146,7 +193,20 @@ export function AgradecimentoPage() {
         .ty-pop { animation: ty-pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both; }
         @keyframes ty-barra { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
         @keyframes ty-zap { 0%, 100% { box-shadow: 0 10px 28px rgba(37,211,102,0.45), 0 0 0 0 rgba(37,211,102,0.55); } 60% { box-shadow: 0 10px 28px rgba(37,211,102,0.45), 0 0 0 14px rgba(37,211,102,0); } }
+        @keyframes ty-filme { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        @keyframes ty-troca { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes ty-rec { 50% { opacity: .45; } }
+        @keyframes ty-ico { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+        @keyframes ty-ping { 0% { box-shadow: 0 0 0 0 rgba(242,193,78,0.7); } 100% { box-shadow: 0 0 0 7px rgba(242,193,78,0); } }
+        @keyframes ty-pontos { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+        .ty-pontos::after { content: "..."; }
         @media (prefers-reduced-motion: no-preference) {
+          .ty-filme { animation: ty-filme 14s linear infinite; }
+          .ty-troca { animation: ty-troca .45s ease-out both; }
+          .ty-rec span { animation: ty-rec 1.2s ease-in-out infinite; }
+          .ty-ico { animation: ty-ico 1.8s ease-in-out infinite; }
+          .ty-ping { animation: ty-ping 1.4s ease-out infinite; }
+          .ty-pontos::after { animation: ty-pontos 1.5s steps(1) infinite; }
           .ty-barra { animation: ty-barra 1.8s ease-in-out infinite; }
           .ty-zap { animation: ty-zap 2s ease-out infinite; }
         }
@@ -167,53 +227,29 @@ export function AgradecimentoPage() {
           <span>Pedido Confirmado</span>
         </div>
 
-        {/* Título principal */}
-        <h1 className="mt-3 font-display text-[26px] font-extrabold leading-tight text-balance text-snow sm:mt-4 sm:text-4xl">
-          {childFirstName ? (
-            <>
-              A magia para <span className="text-gold">{childFirstName}</span> já começou!
-            </>
-          ) : (
-            <>
-              Obrigado! A magia do Natal <span className="text-gold">já começou!</span>
-            </>
-          )}
-        </h1>
-
-        <p className="mt-2 max-w-md text-sm leading-relaxed text-balance text-snow/85 sm:text-base">
-          O Papai Noel já recebeu o seu pedido aqui na Oficina do Polo Norte.
-        </p>
-
-        {/* Barra de progresso dinâmica em 3 passos */}
-        <div className="mt-4 w-full rounded-2xl border border-gold/30 bg-night-deep/80 px-2 py-3 backdrop-blur-xs sm:mt-6">
+        {/* Barra de progresso dinâmica em 3 passos (compacta) */}
+        <div className="mt-2.5 w-full rounded-xl border border-gold/30 bg-night-deep/80 px-2 py-1.5 backdrop-blur-xs">
           <div className="relative flex items-start">
+            <div aria-hidden="true" className="absolute top-2.5 right-[16.67%] left-[16.67%] h-0.5 bg-snow/20" />
             <div
               aria-hidden="true"
-              className="absolute top-3.5 right-[16.67%] left-[16.67%] h-0.5 bg-snow/20"
-            />
-            <div
-              aria-hidden="true"
-              className="absolute top-3.5 left-[16.67%] h-0.5 bg-gradient-to-r from-emerald-400 to-gold transition-all duration-700"
+              className="absolute top-2.5 left-[16.67%] h-0.5 bg-gradient-to-r from-emerald-400 to-gold transition-all duration-700"
               style={{ width: etapa === 1 ? "0%" : etapa === 2 ? "33.33%" : "66.66%" }}
             />
             {steps.map((s) => {
               const active = etapa >= s.id;
               return (
-                <div key={s.id} className="relative z-10 flex w-1/3 flex-col items-center gap-1.5">
+                <div key={s.id} className="relative z-10 flex w-1/3 flex-col items-center gap-0.5">
                   <span
-                    className={`flex size-7 items-center justify-center rounded-full border text-xs font-extrabold transition-all duration-500 ${
+                    className={`flex size-5 items-center justify-center rounded-full border text-[10px] font-extrabold transition-all duration-500 ${
                       active
-                        ? "scale-105 border-gold bg-emerald-500 text-white shadow-[0_0_14px_rgba(16,185,129,0.45)]"
+                        ? "border-gold bg-emerald-500 text-white shadow-[0_0_10px_rgba(16,185,129,0.45)]"
                         : "border-snow/35 bg-night text-snow/75"
                     }`}
                   >
-                    {active && (s.id !== 2 || videoLink) ? <Check className="size-3.5 stroke-[3]" /> : s.id}
+                    {active && (s.id !== 2 || videoLink) ? <Check className="size-3 stroke-[3]" /> : s.id}
                   </span>
-                  <span
-                    className={`text-xs leading-tight font-semibold transition-colors duration-500 ${
-                      active ? "text-snow" : "text-snow/70"
-                    }`}
-                  >
+                  <span className={`text-[11px] leading-none font-semibold transition-colors duration-500 ${active ? "text-snow" : "text-snow/70"}`}>
                     {s.label}
                   </span>
                 </div>
@@ -252,7 +288,7 @@ export function AgradecimentoPage() {
 
           {zapLink && <BotaoWhatsapp href={zapLink} />}
 
-          {!videoLink && <Preparando />}
+          {!videoLink && <Preparando nome={childFirstName || nomeOferta} />}
 
           {videoLink && (
             <a
@@ -269,6 +305,32 @@ export function AgradecimentoPage() {
             {zapLink ? "Também enviamos o link por e-mail." : "Também enviamos por e-mail."}
           </p>
         </div>
+
+        {/* Headline da oferta: logo abaixo do bloco do vídeo */}
+        {kit && (
+          <div className="mt-6 w-full">
+            <h1 className="font-display text-[22px] leading-tight font-extrabold text-balance text-snow sm:text-3xl">
+              Como agradecimento a sua compra, liberamos um <span className="text-gold">desconto no nosso Kit Noite Mágica</span> para{" "}
+              <span className="text-gold">{nomeOferta || "a sua criança"}</span>.
+            </h1>
+            <p className="mt-2 text-sm font-bold text-balance text-snow/90">Desconto limitado aos primeiros 500 clientes de hoje!</p>
+            <p className="mx-auto mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-brand px-3 py-1 text-xs font-extrabold text-white">
+              <span className="ty-rec"><span className="block size-2 rounded-full bg-white" /></span>
+              Restam apenas {VAGAS_RESTANTES}
+            </p>
+          </div>
+        )}
+
+        {/* Sem kit (oferta ainda não liberada pelo painel): mantém o título de agradecimento de sempre */}
+        {!kit && (
+          <h1 className="mt-6 font-display text-[22px] leading-tight font-extrabold text-balance text-snow sm:text-3xl">
+            {childFirstName ? (
+              <>A magia para <span className="text-gold">{childFirstName}</span> já começou!</>
+            ) : (
+              <>Obrigado! A magia do Natal <span className="text-gold">já começou!</span></>
+            )}
+          </h1>
+        )}
 
         {kit && (
           <OfertaKit kit={kit} nome={nomeOferta} pedido={effectiveOrderId}>
