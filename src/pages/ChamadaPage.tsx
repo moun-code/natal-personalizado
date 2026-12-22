@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Check, LoaderCircle, ShieldCheck, Volume2, VolumeX } from "lucide-react";
+import { NatalTimer } from "@/components/ChristmasCountdown";
 import { Button } from "@/components/ui/Button";
 import {
   ChamadaCaptionLine,
@@ -1643,6 +1644,7 @@ Papai Noel 🎅`
         <div className="border-b border-gold/35 bg-night-deep/95 px-3 py-2 text-center text-[11px] font-semibold leading-snug text-gold shadow-sm sm:text-xs">
           🧝 Vídeos feitos um por um · Produção por ordem de chegada · A Oficina fecha antes do Natal
         </div>
+        <NatalTimer />
         <SoundButton
           muted={muted}
           needsTap={needsTapToUnmute}
