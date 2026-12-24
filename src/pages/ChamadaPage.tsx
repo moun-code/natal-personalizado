@@ -1813,7 +1813,7 @@ Papai Noel 🎅`
 
             <div className="mt-5 rounded-2xl border border-gold/60 bg-gold/15 px-4 py-3.5 text-center">
               <p className="font-display text-lg font-extrabold leading-snug text-gold sm:text-xl">
-                📧 Você recebe no seu e-mail até o fim do dia de hoje
+                📧 Entrega em até 2 horas no seu e-mail
               </p>
               <p className="mt-1 text-[13.5px] leading-snug text-snow/90">
                 Vídeo feito um por um, com o nome da sua criança, com tempo de sobra para o Natal.

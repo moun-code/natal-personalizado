@@ -367,14 +367,18 @@ export function AgradecimentoPage() {
                     ✅ <b className="text-snow">Pedido confirmado!</b> O Papai Noel já está preparando o vídeo de{" "}
                     {nomeOferta || "a sua criança"}.
                   </p>
-                  <p>
-                    {`Chega no seu ${zapLink ? "WhatsApp e e-mail" : "e-mail"} `}
-                    <b className="text-snow">até o fim do dia de hoje</b>.
-                  </p>
-                  {cenaNova && (
+                  {cenaNova ? (
+                    <div className="my-2 rounded-2xl border-2 border-gold bg-gold/15 px-4 py-3 text-center">
+                      <p className="font-display text-lg font-extrabold leading-snug text-gold sm:text-xl">
+                        ⏱️ Tempo médio de entrega: em até 2 horas
+                      </p>
+                      <p className="mt-1 text-[14px] leading-snug text-snow">
+                        {`Estamos gravando a cena com o nome de ${nomeOferta || "a sua criança"}. O tempo médio de entrega desse pedido é de cerca de até duas horas, direto no seu ${zapLink ? "WhatsApp e e-mail" : "e-mail"}.`}
+                      </p>
+                    </div>
+                  ) : (
                     <p>
-                      Estamos gravando a cena com o nome de {nomeOferta || "a sua criança"}, por isso leva um pouco mais, mas{" "}
-                      <b className="text-snow">chega até o fim do dia de hoje</b>.
+                      {`Assim que ficar pronto, enviamos automaticamente para o seu ${zapLink ? "WhatsApp e e-mail" : "e-mail"}.`}
                     </p>
                   )}
                 </>
