@@ -1811,6 +1811,16 @@ Papai Noel 🎅`
               </div>
             </div>
 
+            <div className="mt-5 rounded-2xl border border-gold/60 bg-gold/15 px-4 py-3.5 text-center">
+              <p className="font-display text-lg font-extrabold leading-snug text-gold sm:text-xl">
+                📧 Você recebe no seu e-mail até o fim do dia de hoje
+              </p>
+              <p className="mt-1 text-[13.5px] leading-snug text-snow/90">
+                Vídeo feito um por um, com o nome da sua criança, com tempo de sobra para o Natal.
+                Ao receber, confira <b>todas as abas</b> do e-mail (Principal, Promoções, Social e Spam).
+              </p>
+            </div>
+
             <div className="tactile-card mt-6 p-5 text-left text-[14.5px] leading-relaxed">
               <h3 className="font-display text-base font-extrabold text-brand sm:text-lg">
                 🎅 Cada vídeo é feito um por um
@@ -1822,6 +1832,14 @@ Papai Noel 🎅`
               <p className="mt-2 text-ink/85">
                 Por isso, os pedidos são produzidos por ordem de chegada, e a produção fecha antes do Natal, para que
                 todos os vídeos cheguem a tempo da noite mais mágica do ano. ✨
+              </p>
+              <p className="mt-4 font-display text-[15.5px] font-extrabold leading-snug text-brand sm:text-base">
+                ⏳ Por que não chega em minutos?
+              </p>
+              <p className="mt-1.5 text-ink/85">
+                Porque o seu vídeo não é um modelo pronto: a nossa equipe grava as cenas uma por uma, com o nome e os
+                detalhes da sua criança. Depois, o vídeo é editado e revisado, e só então entra na fila de envio. É esse
+                cuidado que faz o recado parecer feito só para ela. 🎬
               </p>
               <p className="mt-3 text-[15.5px] font-extrabold leading-snug text-brand sm:text-base">
                 Garanta o recado do Papai Noel para a sua criança enquanto a Oficina ainda está aceitando pedidos. 🎄

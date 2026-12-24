@@ -33,6 +33,7 @@ function useVideo(orderId: string) {
   const [zap, setZap] = useState("");
   const [kit, setKit] = useState<Kit | null>(null);
   const [bumps, setBumps] = useState<string[] | null>(null);  // null: o painel ainda não respondeu
+  const [cenaNova, setCenaNova] = useState(false);  // o painel precisa gerar a cena com o nome: a entrega não é imediata
   const [demorou, setDemorou] = useState(false);
 
   useEffect(() => {
@@ -46,10 +47,11 @@ function useVideo(orderId: string) {
     const consultar = async () => {
       try {
         const res = await fetch(`${PAINEL_URL}/api/video?pedido=${orderId}`, { cache: "no-store" });
-        const data = (await res.json()) as { pronto?: boolean; link?: string; whatsapp?: boolean; zap?: string; kit?: Kit; bumps?: string[] };
+        const data = (await res.json()) as { pronto?: boolean; link?: string; whatsapp?: boolean; zap?: string; kit?: Kit; bumps?: string[]; cena_nova?: boolean };
         if (ativo && data.whatsapp && data.zap) setZap(data.zap);
         if (ativo && data.kit?.capa) setKit(data.kit);
         if (ativo && Array.isArray(data.bumps)) setBumps(data.bumps);
+        if (ativo && typeof data.cena_nova === "boolean") setCenaNova(data.cena_nova);
         if (ativo && data.pronto && data.link) {
           setLink(data.link);
           playQuizSound("festa");
@@ -70,7 +72,7 @@ function useVideo(orderId: string) {
     };
   }, [orderId]);
 
-  return { link, zap, kit, bumps, demorou };
+  return { link, zap, kit, bumps, cenaNova, demorou };
 }
 
 
@@ -181,7 +183,7 @@ export function AgradecimentoPage() {
   const effectiveOrderId = queryOrderId || lastOrder?.orderId || "";
   const childFirstName = lastOrder?.children?.[0]?.childName?.trim().split(/\s+/)[0] || "";
 
-  const { link: linkDoPainel, zap: zapDoPainel, kit: kitDoPainel, bumps: bumpsDoPainel, demorou } = useVideo(effectiveOrderId);
+  const { link: linkDoPainel, zap: zapDoPainel, kit: kitDoPainel, bumps: bumpsDoPainel, cenaNova, demorou } = useVideo(effectiveOrderId);
   // Só para testar o visual: ?demo=kit&pronto=1 mostra a página com o vídeo pronto
   const zapLink = zapDoPainel || (searchParams?.get("demo") === "kit" && searchParams?.get("zap") ? "https://wa.me/5500000000000" : "");  // teste: &zap=1 simula quem comprou o bump do WhatsApp
   // Adicionais comprados: o painel diz (data.bumps); se não disser, vale o que ficou salvo no navegador no checkout.
@@ -356,11 +358,31 @@ export function AgradecimentoPage() {
           )}
 
           {(videoLink || !zapLink) && (
-            <p className="mt-3 text-[13px] leading-snug text-balance text-snow/75">
-              {videoLink
-                ? `Enviamos para o seu ${zapLink ? "WhatsApp e e-mail" : "e-mail"} também.`
-                : `Fique tranquilo(a), nós estamos produzindo o vídeo e assim que ficar pronto nós enviamos na mesma hora para o seu ${zapLink ? "WhatsApp e e-mail" : "e-mail"}.`}
-            </p>
+            <div className="mt-3 space-y-1.5 text-[13px] leading-snug text-balance text-snow/75">
+              {videoLink ? (
+                <p>{`Enviamos para o seu ${zapLink ? "WhatsApp e e-mail" : "e-mail"} também.`}</p>
+              ) : (
+                <>
+                  <p>
+                    ✅ <b className="text-snow">Pedido confirmado!</b> O Papai Noel já está preparando o vídeo de{" "}
+                    {nomeOferta || "a sua criança"}.
+                  </p>
+                  <p>
+                    {`Chega no seu ${zapLink ? "WhatsApp e e-mail" : "e-mail"} `}
+                    <b className="text-snow">até o fim do dia de hoje</b>.
+                  </p>
+                  {cenaNova && (
+                    <p>
+                      Estamos gravando a cena com o nome de {nomeOferta || "a sua criança"}, por isso leva um pouco mais, mas{" "}
+                      <b className="text-snow">chega até o fim do dia de hoje</b>.
+                    </p>
+                  )}
+                </>
+              )}
+              <p>
+                📧 <b className="text-snow">Confira todas as abas do seu e-mail</b> (Principal, Promoções, Social e Spam).
+              </p>
+            </div>
           )}
         </div>
 
