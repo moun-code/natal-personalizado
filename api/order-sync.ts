@@ -96,13 +96,28 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       utm_content: capStr(b.utm_content, 160),
     };
 
-    const upRes = await fetch(webhookUrl, {
+    // Cópia direta para o painel: se a planilha estiver lotada e perder o pedido, os dados da criança não somem.
+    const painelUrl = process.env.PAINEL_URL || "https://operacao.crazymanpromos.tech";
+    const copia = fetch(`${painelUrl}/api/pedido-site`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(safePayload),
+      signal: AbortSignal.timeout(8000),
+    }).then((r) => r.ok, () => false);
+
+    const planilha = fetch(webhookUrl, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(safePayload),
-    });
+    })
+      // o Apps Script responde 200 até quando falha: só vale o {"ok":true} do corpo
+      .then(async (r) => r.ok && ((await r.json()) as { ok?: boolean }).ok === true)
+      .catch(() => false);
 
-    res.status(upRes.ok ? 200 : 502).json({ ok: upRes.ok });
+    const [noPainel, naPlanilha] = await Promise.all([copia, planilha]);
+    if (!noPainel || !naPlanilha) console.error("order-sync falhou", { orderId, noPainel, naPlanilha });
+    const ok = noPainel || naPlanilha;
+    res.status(ok ? 200 : 502).json({ ok });
   } catch {
     res.status(500).json({ ok: false });
   }
