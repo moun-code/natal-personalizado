@@ -25,7 +25,7 @@ const NOME_ABA_LOG_WEBHOOKS = "Log Webhooks";
 const NOME_ABA_EVENTOS = "Eventos";
 // ========================================================================================
 
-// 15 colunas originais intactas (1..15) + 9 de controle/bumps (16..24) + 5 de rastreio (25..29)
+// 15 colunas originais intactas (1..15) + 9 de controle/bumps (16..24) + 5 de rastreio (25..29) + 5 códigos das opções do funil (30..34)
 const COLUNAS = [
   "Data Criação",        // 1  (idx 0)
   "Order ID",            // 2  (idx 1)
@@ -56,6 +56,11 @@ const COLUNAS = [
   "utm_campaign",        // 27 (idx 26)
   "utm_term",            // 28 (idx 27)
   "utm_content",         // 29 (idx 28)
+  "idade_cod",           // 30 (idx 29) -> 1..12 ou mais12
+  "presente_cod",        // 31 (idx 30) -> código do presente ou surpresa
+  "conquista_cod",       // 32 (idx 31) -> até 2 códigos, separados por vírgula
+  "remetente_cod",       // 33 (idx 32) -> mamae, papai, vovo...
+  "combinado_cod",       // 34 (idx 33) -> até 3 códigos, separados por vírgula (pode ficar vazio)
 ];
 
 const COLUNAS_ORDER_BUMPS = [
@@ -298,6 +303,20 @@ function gravarEmail2(sheet, linha, email2) {
   sheet.getRange(linha, col).setValue(valor);
 }
 
+// "selecoes" chega como string JSON; se vier vazia ou inválida, grava vazio e nunca quebra o pedido
+function lerSelecoes(p) {
+  let s = {};
+  try { s = JSON.parse(p.selecoes || "{}") || {}; } catch (e) { s = {}; }
+  const lista = (v) => (Array.isArray(v) ? v.join(",") : v || "");
+  return [
+    sanitizeCell(s.idade_cod),
+    sanitizeCell(s.presente_cod),
+    sanitizeCell(lista(s.conquista_cod)),
+    sanitizeCell(s.remetente_cod),
+    sanitizeCell(lista(s.combinado_cod)),
+  ];
+}
+
 function salvarOuAtualizarPedido(p) {
   const sheet = getOrCreateSheet();
   const values = sheet.getDataRange().getValues();
@@ -336,7 +355,7 @@ function salvarOuAtualizarPedido(p) {
     sanitizeCell(p.utm_campaign),                               // 27 utm_campaign
     sanitizeCell(p.utm_term),                                   // 28 utm_term
     sanitizeCell(p.utm_content),                                // 29 utm_content
-  ];
+  ].concat(lerSelecoes(p));                                     // 30..34 códigos das opções do funil
 
   for (let i = 1; i < values.length; i++) {
     if (String(values[i][1]).trim() === orderId) {
@@ -359,6 +378,7 @@ function salvarOuAtualizarPedido(p) {
       rowData[26] = sanitizeCell(p.utm_campaign) || existing[26] || "";
       rowData[27] = sanitizeCell(p.utm_term) || existing[27] || "";
       rowData[28] = sanitizeCell(p.utm_content) || existing[28] || "";
+      for (let k = 29; k <= 33; k++) rowData[k] = rowData[k] || existing[k] || "";
       sheet.getRange(i + 1, 1, 1, rowData.length).setValues([rowData]);
       gravarEmail2(sheet, i + 1, p.customerEmail2);
       return;
